@@ -422,7 +422,7 @@ function start(mode,d,seed){
   $('#target').textContent='Casing the joint…';
   setTimeout(()=>{
     const puz=generateLevel(seed,d);
-    S={mode,d,puz,place:Array(N).fill(-1),sel:null,alarms:0,log:[],bad:new Set(),done:null,path:puz.path||null,hint:null,seen:0,msg:'',just:null,live:d<2,moves:0,checked:false,happy:new Set()};
+    S={mode,d,puz,place:Array(N).fill(-1),sel:null,alarms:0,log:[],bad:new Set(),done:null,path:puz.path||null,hint:null,seen:0,msg:'',just:null,live:d<2,moves:0,checked:false,happy:new Set(),trail:[]};
     $('#num').textContent=mode==='daily'?`Heist #${NUMBER} · ${now.toLocaleDateString(undefined,{month:'short',day:'numeric'})}`:'Practice heist';
     $('#diff').textContent=DN[d];$('#target').textContent=puz.target;
     $('#daily').hidden=mode==='daily';
@@ -463,7 +463,7 @@ function draw(){
   $('#hp').hidden=S.hint===null;
   if(st){
     $('#hn').textContent=`Hint ${S.hint+1} of ${S.path.length}`;
-    $('#ht').textContent=st.text;
+    $('#ht').textContent=st.kind==='end'&&S.live?'That’s the whole plan. Get everyone into those rooms and the heist is yours.':st.text;
     $('#hl').textContent=F<0?'':st.kind==='place'?`Gold box: where ${CREW[F].name} goes.`:`Gold dashes: where ${CREW[F].name} can still go.${Object.keys(st.cut).length&&st.cut[F]?' Stripes: just ruled out.':''}`;
     $('#hprev').disabled=S.hint===0;$('#hnext').disabled=S.hint===S.path.length-1;
   }
@@ -473,7 +473,7 @@ function move(c,r){
   if(r>=0){const o=S.place.indexOf(r);if(o>=0&&o!==c)S.place[o]=S.place[c]}
   S.place[c]=r;S.bad=new Set();S.msg='';S.checked=false;S.just=r>=0?c:null;S.moves++;
   if(r>=0){buzz(8);sfx('place')}
-  if(S.live)react();
+  if(S.live){react();S.trail.push(S.bad.size?'🟥':'🟩')}
 }
 // Easy and Medium: each demand is met, broken, or not decided yet (someone it mentions isn't placed).
 function ruleState(x,pl){
@@ -540,10 +540,18 @@ function go(){
   if(bad.size){const el=document.querySelectorAll('.al')[S.alarms-1];if(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}}
   if(S.done)setTimeout(showEnd,600);
 }
+const SITE='https://gomunster.github.io/heistle/';
+// Easy and Medium: one square per move (red if anyone was unhappy after it). It shows no rooms or names.
+// Only the last 30 moves are shown so the card stays short.
+function trailRows(t){
+  const s=(t.length>30?['…']:[]).concat(t.slice(-30)),rows=[];
+  for(let i=0;i<s.length;i+=10)rows.push(s.slice(i,i+10).join(''));
+  return rows;
+}
 function shareText(){
   const head=S.mode==='daily'?`Heistle #${NUMBER} · ${DN[S.d]}`:`Heistle practice · ${DN[S.d]}`;
   const tail=S.live?`Clean getaway in ${S.moves} moves 💰`:S.done==='win'?`Clean getaway in ${S.log.length} 💰`:'Busted 🚨';
-  return [head,S.puz.target,...S.log,tail+(S.seen?` · 💡 ${S.seen} ${S.seen===1?'hint':'hints'}`:'')].join('\n');
+  return [head,S.puz.target,...(S.live?trailRows(S.trail):S.log),tail+(S.seen?` · 💡 ${S.seen} ${S.seen===1?'hint':'hints'}`:''),SITE].join('\n');
 }
 function showEnd(){
   const win=S.done==='win';

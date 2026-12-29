@@ -63,9 +63,10 @@ The PNGs in `art/` are the owner's source files. The game doesn't load them. It 
     - Otherwise, each crew member out of place compared with the nearest valid answer gets a red room and a sad face, the ✓/✗ marks appear, and one alarm goes off.
     - After 3 alarms the player is busted and the answer is shown.
 - **Share card:**
-  - Easy and Medium: "Clean getaway in N moves".
+  - Easy and Medium: one square per move (🟥 if anyone was unhappy after it, else 🟩), 10 to a row, last 30 moves only, then "Clean getaway in N moves".
   - Hard: one row of 🟩/🟥 per attempt, one square per crew member.
-  - Both add the hint count.
+  - Both add the hint count and end with the game's link (`SITE`).
+  - Never put rooms or crew positions on the card. It would spoil the daily heist.
 - **Sound:** short square-wave blips made with the Web Audio API, with no audio files. The sounds are pick up, place, happy, sad, alarm and win (`SFX`, `sfx()`). A speaker button in the header mutes them, and the choice is saved in localStorage as `heistle-sound`.
 - **Demand wording:** each crew member has their own voice in `VOICE`, for example Hawk's "Needs a window to keep watch." The text never changes what a demand means. Every line has to name its condition plainly (window, exit, tight space, corner, next to someone, and so on). Changing the wording doesn't change any puzzle.
 - **Daily heist:**
