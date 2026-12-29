@@ -40,12 +40,34 @@ The PNGs in `art/` are the owner's source files. The game doesn't load them. It 
 | None | Vault, Server Room, Boiler Room |
 
 - **Board terms:** rows are floors (top, middle, ground) and columns are wings (west, center, east). "Next to" means sharing a wall: up, down, left or right, never diagonal.
+- **Demand types** (the `k` field of each rule):
+  - **About one crew member's own room** (`UNARY` in the solver): `inRoom` (Easy only), `notInRoom`, `tag`/`notTag` (Window, Exit, Tight), `adjRoom`/`notAdjRoom`, `row`/`notRow`, `col`/`notCol`, `corner`/`notCorner`, `seeRoom` (same floor or wing as a room, not in it), `adjTag` (a room with a given tag next door).
+  - **About two crew members:** `adjCrew`, `notAdj`, `sameRow`, `notSameRow`, `above`, `westOf`, `farFrom` (different floor and different wing).
+  - **About the whole board:** `lone` (no crew next door), `nbrs` (exactly n crew next door), `floorAlone` (no other crew on their floor), `emptyNext` (at least one empty room next door).
+  - A new type needs four things:
+    1. An `add(...)` call in `candidates()` with a true-for-the-answer test and wording.
+    2. A weight in `W` for Easy, Medium and Hard.
+    3. If it depends only on the owner's room, an entry in `UNARY`.
+    4. If it depends on crew it doesn't name, a case in `ruleState()`, so instant mode shows ✓ or ✗ only once the result can't change.
+
+    Then run the audit.
 - **Placing crew:** one crew member per room, so three rooms stay empty. Players can tap a crew member in the tray or the dossier and then tap a room, drag on a touch screen, or use mouse drag and drop on desktop.
-- **Go:**
-  - Any arrangement that meets every demand wins.
-  - Otherwise, each crew member who is out of place compared with the nearest valid answer gets a red room and a sad face, and one alarm goes off.
-  - After 3 alarms the player is busted and the answer is shown.
-- **Share card:** one row of 🟩/🟥 per attempt, one square per crew member, plus the hint count.
+- **Two play modes, set by difficulty (`S.live = d < 2`):**
+  - **Easy and Medium (instant reactions, like Is This Seat Taken?).**
+    - Every demand shows ✓ (met), ✗ (broken) or · (not decided yet, because someone it mentions isn't placed). `ruleState()` decides this.
+    - A crew member with a broken demand gets a sad face and a red room right away.
+    - The heist wins the moment everyone is placed and every demand is met. There's no Go button and no alarms.
+    - The score is the number of moves (`S.moves`), shown in the header.
+  - **Hard (hidden check).** No reactions until the player presses Go.
+    - Any arrangement that meets every demand wins.
+    - Otherwise, each crew member out of place compared with the nearest valid answer gets a red room and a sad face, the ✓/✗ marks appear, and one alarm goes off.
+    - After 3 alarms the player is busted and the answer is shown.
+- **Share card:**
+  - Easy and Medium: "Clean getaway in N moves".
+  - Hard: one row of 🟩/🟥 per attempt, one square per crew member.
+  - Both add the hint count.
+- **Sound:** short square-wave blips made with the Web Audio API, with no audio files. The sounds are pick up, place, happy, sad, alarm and win (`SFX`, `sfx()`). A speaker button in the header mutes them, and the choice is saved in localStorage as `heistle-sound`.
+- **Demand wording:** each crew member has their own voice in `VOICE`, for example Hawk's "Needs a window to keep watch." The text never changes what a demand means. Every line has to name its condition plainly (window, exit, tight space, corner, next to someone, and so on). Changing the wording doesn't change any puzzle.
 - **Daily heist:**
   - The seed is `heistle-${year}-${month}-${day}` from the player's local date.
   - The heist number counts from #1 on 2026-12-14.
@@ -83,8 +105,9 @@ Difficulty targets used by `generateLevel`:
 | `S` | Game state: placement, selection, alarms, log, hint position |
 | `start()` | Generates a heist and resets the state |
 | `draw()` | Re-renders the board, tray, dossier, status bar and hints |
-| `move()` | Places or removes a crew member, swapping if the room is taken |
-| `go()` | Checks the placement, sets the red rooms and alarms, ends the game |
+| `move()` | Places or removes a crew member, swapping if the room is taken. Counts moves and calls `react()` in instant mode. |
+| `ruleState()`, `react()` | Instant mode: met, broken or not decided yet for each demand; sad faces; automatic win |
+| `go()` | Hard only: checks the placement, sets the red rooms, checkmarks and alarms, ends the game |
 | `shareText()` | Builds the share card text |
 | `sprite(c, mood)` | Crew image tag. Moods: `'h'` happy, `'u'` sad, `'c'` celebrating (happy face plus a hop animation). |
 | `ART`, `ROOM_ART`, `ALARM_BASE`, `ALARM_RING` | Embedded art as base64 data URIs |
@@ -131,6 +154,6 @@ Difficulty targets used by `generateLevel`:
 ## Checks before every push
 
 1. Run `node tests/puzzle-audit.mjs`. It must print "All checks passed." To test more heists, pass counts: `node tests/puzzle-audit.mjs 365 100` checks 365 days and 100 practice heists per level.
-2. Open `index.html` in a browser and play one heist through to a win. Also trip one alarm and open a hint.
+2. Open `index.html` in a browser and play an Easy or Medium heist through to a win. Also play a Hard practice heist, trip one alarm and open a hint.
 3. If the layout changed, check phone sizes 390×760, 360×640 and 375×560 and a desktop width.
 4. Keep everything in the one self-contained `index.html`. Don't add a build step, frameworks or other outside requests.

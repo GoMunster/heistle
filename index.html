@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Heistle</title>
-<meta name="claude:search" content="Heistle is a playable prototype of a daily logic puzzle game about planning a heist. Players place six crew members into rooms on a blueprint floor plan so every crew member's demands are met, then press Go; any broken rule trips the alarm, and three alarms means you're busted. It looks like a glowing blue architectural blueprint with pixel-art crew sprites whose faces react to the game and resembles seating puzzles, logic grids and Wordle-style daily games with a shareable result.">
+<meta name="claude:search" content="Heistle is a daily logic puzzle game about planning a heist. Players place six pixel-art crew members into rooms on a blueprint floor plan so every crew member’s demands are met. On Easy and Medium the crew react instantly with faces and checkmarks; on Hard players press Go and three alarms means you’re busted. It resembles seating puzzles like Is This Seat Taken? and Wordle-style daily games with a shareable result.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -39,7 +39,7 @@ h1{font-size:clamp(34px,6vw,50px);color:var(--gold)}
 <header><div class="hd">
   <div><h1>Heistle</h1><div class="mute"><span id="num">Daily heist</span><span class="chip" id="diff">…</span></div></div>
   <div><div class="mute">Tonight’s target</div><div id="target">Casing the joint…</div></div>
-  <div class="alarms" aria-label="Alarms tripped"><span class="mute">Alarms</span><img class="al" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAADpJREFUOI1jYBgFtAWZXI7/M7kc/1OskSSD8CnEJsdEsvNGDaCxAcTENboaRlI0I4Pp3/YzMjAwMAAAj0UVDllkKx8AAAAASUVORK5CYII=" alt="" width="16" height="16"><img class="al" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAADpJREFUOI1jYBgFtAWZXI7/M7kc/1OskSSD8CnEJsdEsvNGDaCxAcTENboaRlI0I4Pp3/YzMjAwMAAAj0UVDllkKx8AAAAASUVORK5CYII=" alt="" width="16" height="16"><img class="al" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAADpJREFUOI1jYBgFtAWZXI7/M7kc/1OskSSD8CnEJsdEsvNGDaCxAcTENboaRlI0I4Pp3/YzMjAwMAAAj0UVDllkKx8AAAAASUVORK5CYII=" alt="" width="16" height="16"></div>
+  <div class="alarms" aria-label="Alarms tripped"><span class="mute">Alarms</span><img class="al" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAADpJREFUOI1jYBgFtAWZXI7/M7kc/1OskSSD8CnEJsdEsvNGDaCxAcTENboaRlI0I4Pp3/YzMjAwMAAAj0UVDllkKx8AAAAASUVORK5CYII=" alt="" width="16" height="16"><img class="al" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAADpJREFUOI1jYBgFtAWZXI7/M7kc/1OskSSD8CnEJsdEsvNGDaCxAcTENboaRlI0I4Pp3/YzMjAwMAAAj0UVDllkKx8AAAAASUVORK5CYII=" alt="" width="16" height="16"><img class="al" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAADpJREFUOI1jYBgFtAWZXI7/M7kc/1OskSSD8CnEJsdEsvNGDaCxAcTENboaRlI0I4Pp3/YzMjAwMAAAj0UVDllkKx8AAAAASUVORK5CYII=" alt="" width="16" height="16"><b class="moves" id="moves" hidden>0 moves</b><button class="snd" id="snd" aria-label="Sound on" aria-pressed="true"><svg viewBox="0 0 16 16" width="28" height="28" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="#bfdcff"/><path id="sndw" d="M11 5h1v1h1v4h-1v1h-1v-1h1V6h-1z" fill="#bfdcff"/><path id="sndx" d="M11 5h1v1h1V5h1v1h-1v1h1v1h-1v1h1v1h-1V9h-1v1h-1V9h1V8h-1V7h1V6h-1z" fill="#ff5a5a" style="display:none"/></svg></button></div>
 </div></header>
 
 <style>
@@ -80,7 +80,8 @@ main{max-width:1240px;margin:auto;padding:20px 16px 48px;display:grid;grid-templ
 .picking .room{border-style:dashed}
 .room.over{background:rgba(255,201,74,.18)}
 .room.bad{border-color:var(--red);background:rgba(255,90,90,.22);box-shadow:inset 0 0 0 2px var(--red)}
-.slot{margin-top:auto;display:flex;justify-content:center}
+.slot{margin-top:auto;display:flex;justify-content:center;flex:none}
+.tok .px{flex:none}
 .room.art{background-color:transparent;image-rendering:pixelated;background-repeat:no-repeat;background-image:linear-gradient(#0a1f3a,#0a1f3a),var(--art);background-size:100% calc(var(--s)*6px),calc(var(--s)*48px) calc(var(--s)*40px);background-position:left top,left bottom}
 .room.art.bad{background-color:transparent;background-repeat:no-repeat;background-image:linear-gradient(rgba(255,90,90,.3),rgba(255,90,90,.3)),linear-gradient(#0a1f3a,#0a1f3a),var(--art);background-size:100% 100%,100% calc(var(--s)*6px),calc(var(--s)*48px) calc(var(--s)*40px);background-position:left top,left top,left bottom}
 .room.art.over,.room.art.pin{background-color:transparent;background-repeat:no-repeat;background-image:linear-gradient(rgba(255,201,74,.22),rgba(255,201,74,.22)),linear-gradient(#0a1f3a,#0a1f3a),var(--art);background-size:100% 100%,100% calc(var(--s)*6px),calc(var(--s)*48px) calc(var(--s)*40px);background-position:left top,left top,left bottom}
@@ -111,6 +112,13 @@ select{font:inherit;font-size:16px;min-height:44px;background:var(--deep);color:
 .ghost .px{width:56px;height:56px}
 .tok{touch-action:none}
 .card[data-c]{cursor:pointer}
+.card ul{list-style:none;padding-left:0}
+.card li{position:relative;padding-left:22px}
+.ck{position:absolute;left:0;top:0;width:18px;text-align:center;font-weight:700;color:var(--mute)}
+.ck-ok .ck{color:#5fe3a1}.ck-bad .ck{color:var(--red)}.ck-bad{color:#ffd0d0}
+.moves{font-family:Silkscreen,monospace;font-size:18px;color:var(--gold);white-space:nowrap}
+.snd{border:0;background:none;padding:0;width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
+.alarms.live .al,.alarms.live>.mute{display:none}
 @media(hover:hover){.card[data-c]:hover{background:rgba(127,184,255,.07)}}
 .card.sel{background:rgba(255,201,74,.12);outline:2px solid var(--gold);outline-offset:-2px}
 .pick{border:0;background:none;padding:0;min-width:54px;min-height:54px;display:flex;align-items:flex-start}
@@ -168,14 +176,15 @@ details p{margin:6px 0;font-size:15px}
 </style>
 <aside class="dos">
   <h2>Crew dossier</h2>
-  <div class="mute">Everyone has demands. Meet them all, or the alarm goes off.</div>
+  <div class="mute" id="dsub">Everyone has demands. Meet them all, or the alarm goes off.</div>
   <div id="cards"></div>
   <details>
     <summary>How to play</summary>
     <p>Tap a crew member, in the tray or in this dossier, then tap a room to place them. You can also drag them. Tap a placed crew member and then the tray to send them back. One crew member per room, and three rooms stay empty.</p>
     <p>“Next to” means sharing a wall: up, down, left or right, never diagonal. Floors run top to ground; wings run west to east.</p>
     <p>Stuck? Press <b>Hint</b> to see the first step a good thief would take, then <b>Next step</b> to keep going. Hints used show up on your share card.</p>
-    <p>Press <b>Go</b> when all six are placed. Anyone placed in the wrong room has their room flash red, but you’re not told where they should go. Three alarms and you’re busted.</p>
+    <p><b>Easy and Medium:</b> the crew react as you go. A ✓ means a demand is met, a ✗ means it’s broken, and an unhappy crew member’s room turns red. The heist is done the moment everyone is happy, and fewer moves is better.</p>
+    <p><b>Hard:</b> no reactions until you press <b>Go</b>. Anyone in the wrong room turns red and the ✓ and ✗ marks appear, but three alarms and you’re busted.</p>
   </details>
   <div class="prac">
     <div class="mute">Practice heists are made fresh in your browser each time.</div>
@@ -230,38 +239,62 @@ const ADJ=[];for(let i=0;i<9;i++){ADJ[i]=[];for(let j=0;j<9;j++)ADJ[i][j]=Math.a
 const PERMS=(()=>{const out=[],cur=[],used=Array(9).fill(false);(function rec(){if(cur.length===N){out.push(cur.slice());return}for(let r=0;r<9;r++)if(!used[r]){used[r]=true;cur.push(r);rec();cur.pop();used[r]=false}})();return out})();
 const nbrs=(p,a)=>{let n=0;for(let b=0;b<N;b++)if(b!==a&&ADJ[p[a]][p[b]])n++;return n};
 // weights per rule type: [easy, medium, hard]
-const W={inRoom:[3,0,0],notInRoom:[.6,1,1.2],tag:[2,1.5,.8],notTag:[1,1.2,1.3],adjRoom:[2,1.5,1],notAdjRoom:[.6,1,1.3],row:[2,1,.4],notRow:[.8,1,1.2],col:[2,1,.4],notCol:[.8,1,1.2],corner:[1,1,.8],notCorner:[.6,1,1],lone:[1,1,1],nbrs:[1,1,1.2],adjCrew:[1.5,1.5,1.4],notAdj:[.8,1.2,1.5],sameRow:[1,1.2,1.2],above:[.8,1.2,1.5],westOf:[.8,1.2,1.5]};
-const TAGTXT={window:['Needs a room with a window.','Stays away from windows.'],exit:['Must be in a room with an exit.','Won’t wait by an exit.'],tight:['Squeezes into a tight space.','Too big for tight spaces.']};
+const W={inRoom:[3,0,0],notInRoom:[.6,1,1.2],tag:[2,1.5,.8],notTag:[1,1.2,1.3],adjRoom:[2,1.5,1],notAdjRoom:[.6,1,1.3],row:[2,1,.4],notRow:[.8,1,1.2],col:[2,1,.4],notCol:[.8,1,1.2],corner:[1,1,.8],notCorner:[.6,1,1],lone:[.6,1,1],nbrs:[.5,1,1.2],adjCrew:[1,1.3,1.4],notAdj:[.5,1,1.5],sameRow:[.6,1,1.2],above:[.4,.9,1.5],westOf:[.4,.9,1.5],seeRoom:[1.3,1.2,1.2],adjTag:[1.5,1.3,1.1],notSameRow:[.3,.9,1.3],farFrom:[.2,.7,1.3],floorAlone:[2.5,2.5,2],emptyNext:[2.5,2.5,2.5]};
+// Demand wording in each crew member's voice. The meaning of each demand never changes, only the phrasing.
+const VOICE={
+ Pixel:{win:'Needs a window for a clean signal.',noWin:'Hates screen glare. No windows.',exit:'Wants a quick way out: a room with an exit.',noExit:'Won’t work by an exit. Too much foot traffic.',tight:'Likes hacking from a tight space.',noTight:'Needs elbow room. No tight spaces.',adj:B=>`Works best right next to ${B}.`,notAdj:B=>`Can’t focus next to ${B}.`,lone:'Works alone: no crew in any room next door.',corner:'Wants a quiet corner room.',notCorner:'Won’t be stuck in a corner room.'},
+ Tank:{win:'Wants a window to see trouble coming.',noWin:'Stays away from windows. Too easy to spot.',exit:'Guards the way out: must be in a room with an exit.',noExit:'Won’t stand around by an exit.',tight:'Somehow squeezes into a tight space.',noTight:'Too bulky for tight spaces.',adj:B=>`Keeps ${B} close: must be next door.`,notAdj:B=>`Can’t stand being next to ${B}.`,lone:'Needs space: no crew in any room next door.',corner:'Wants a corner room to guard.',notCorner:'Hates being boxed into a corner room.'},
+ Hawk:{win:'Needs a window to keep watch.',noWin:'Won’t go near windows. Might be seen.',exit:'Wants an exit close by: must be in a room with one.',noExit:'Keeps away from exits.',tight:'Hides in a tight space.',noTight:'Won’t squeeze into tight spaces.',adj:B=>`Wants ${B} right next door.`,notAdj:B=>`Refuses to be next to ${B}.`,lone:'Watches alone: no crew in any room next door.',corner:'Wants a corner room.',notCorner:'Won’t take a corner room. Can’t see enough.'},
+ Wheels:{win:'Wants a window to watch the getaway car.',noWin:'Hates windows. Too much glare.',exit:'Must be in a room with an exit, engine running.',noExit:'Won’t wait by an exit. Too obvious.',tight:'Fits right into a tight space.',noTight:'Won’t fold into a tight space.',adj:B=>`Wants to be next to ${B}.`,notAdj:B=>`Can’t stand being next to ${B}.`,lone:'Drives solo: no crew in any room next door.',corner:'Wants a corner room.',notCorner:'Hates corner rooms.'},
+ Pip:{win:'Wants a window. It’s their first heist!',noWin:'Scared of windows. No windows, please.',exit:'Wants an exit, just in case.',noExit:'Won’t wait by an exit.',tight:'Wants to hide in a tight space.',noTight:'Gets nervous in tight spaces. Not one of those.',adj:B=>`Feels safer right next to ${B}.`,notAdj:B=>`Gets flustered next to ${B}. Not next door!`,lone:'Wants to prove themselves: no crew in any room next door.',corner:'Wants a corner room to hide in.',notCorner:'Won’t sit in a corner room.'},
+ Velvet:{win:'Wants a window to admire the view.',noWin:'Avoids windows. Ruins the lighting.',exit:'Must be in a room with an exit, for a graceful escape.',noExit:'Won’t linger by an exit.',tight:'Will squeeze into a tight space, darling.',noTight:'Too fabulous for tight spaces.',adj:B=>`Insists on being next to ${B}.`,notAdj:B=>`Refuses to be next to ${B}.`,lone:'Prefers no company: no crew in any room next door.',corner:'Wants a corner room.',notCorner:'Won’t be seen in a corner room.'}};
+const vo=(a,k)=>VOICE[CREW[a].name][k];
+const ADJTAG={window:'Wants a room with a window next door.',exit:'Wants a room with an exit next door, just in case.',tight:'Wants a tight space next door to duck into.'};
+
+const TAGKEY={window:['win','noWin'],exit:['exit','noExit'],tight:['tight','noTight']};
+
 function candidates(sol,rooms){
   const C=[],add=(k,o,txt,f,b=-1)=>C.push({k,o,txt,f,b});
   for(let a=0;a<N;a++){
     const r=sol[a],R=rooms[r];
-    add('inRoom',a,`Insists on the ${R.n}.`,p=>p[a]===r);
+    add('inRoom',a,`Has to be in the ${R.n}. No exceptions.`,p=>p[a]===r);
     for(let x=0;x<9;x++){
       if(x===r)continue;const X=rooms[x].n;
-      add('notInRoom',a,`Won’t set foot in the ${X}.`,p=>p[a]!==x);
-      if(ADJ[r][x])add('adjRoom',a,`Must be next to the ${X}.`,p=>ADJ[p[a]][x]);
-      else add('notAdjRoom',a,`Won’t be in or next to the ${X}.`,p=>p[a]!==x&&!ADJ[p[a]][x]);
+      add('notInRoom',a,`Refuses to set foot in the ${X}.`,p=>p[a]!==x);
+      if(ADJ[r][x])add('adjRoom',a,`Wants to be right next door to the ${X}.`,p=>ADJ[p[a]][x]);
+      else add('notAdjRoom',a,`Steers clear of the ${X}: not in it, not next door.`,p=>p[a]!==x&&!ADJ[p[a]][x]);
     }
     for(const t of ['window','exit','tight']){
-      if(R.t.includes(t))add('tag',a,TAGTXT[t][0],p=>rooms[p[a]].t.includes(t));
-      else add('notTag',a,TAGTXT[t][1],p=>!rooms[p[a]].t.includes(t));
+      if(R.t.includes(t))add('tag',a,vo(a,TAGKEY[t][0]),p=>rooms[p[a]].t.includes(t));
+      else add('notTag',a,vo(a,TAGKEY[t][1]),p=>!rooms[p[a]].t.includes(t));
     }
     for(let k=0;k<3;k++){
-      if(RW(r)===k)add('row',a,`Works on the ${FLOORS[k]}.`,p=>RW(p[a])===k);else add('notRow',a,`Avoids the ${FLOORS[k]}.`,p=>RW(p[a])!==k);
-      if(CL(r)===k)add('col',a,`Works in the ${WINGS[k]}.`,p=>CL(p[a])===k);else add('notCol',a,`Avoids the ${WINGS[k]}.`,p=>CL(p[a])!==k);
+      if(RW(r)===k)add('row',a,`Wants to work on the ${FLOORS[k]}.`,p=>RW(p[a])===k);else add('notRow',a,`Won’t set foot on the ${FLOORS[k]}.`,p=>RW(p[a])!==k);
+      if(CL(r)===k)add('col',a,`Wants to be in the ${WINGS[k]}.`,p=>CL(p[a])===k);else add('notCol',a,`Won’t go into the ${WINGS[k]}.`,p=>CL(p[a])!==k);
     }
-    if(CORNER(r))add('corner',a,'Wants a corner room.',p=>CORNER(p[a]));else add('notCorner',a,'Hates corner rooms.',p=>!CORNER(p[a]));
+    if(CORNER(r))add('corner',a,vo(a,'corner'),p=>CORNER(p[a]));else add('notCorner',a,vo(a,'notCorner'),p=>!CORNER(p[a]));
+    for(let x=0;x<9;x++){
+      if(x===r||ADJ[r][x])continue;
+      if(RW(x)===RW(r)||CL(x)===CL(r))add('seeRoom',a,`Keeps the ${rooms[x].n} in sight: same floor or same wing, but not in it.`,p=>p[a]!==x&&(RW(p[a])===RW(x)||CL(p[a])===CL(x)));
+    }
+    for(const t of ['window','exit','tight']){
+      const tagged=[];for(let x=0;x<9;x++)if(rooms[x].t.includes(t))tagged.push(x);
+      if(tagged.some(x=>ADJ[r][x]))add('adjTag',a,ADJTAG[t],p=>tagged.some(x=>ADJ[p[a]][x]));
+    }
     const nb=nbrs(sol,a);
-    if(nb===0)add('lone',a,'Lone wolf: no crew in neighboring rooms.',p=>nbrs(p,a)===0);
-    else add('nbrs',a,`Has exactly ${NUM[nb]} crew next door.`,p=>nbrs(p,a)===nb);
+    if(nb===0){add('lone',a,vo(a,'lone'),p=>nbrs(p,a)===0);C[C.length-1].n=0}
+    else{add('nbrs',a,`Wants exactly ${NUM[nb]} crew in the rooms next door.`,p=>nbrs(p,a)===nb);C[C.length-1].n=nb}
+    if(sol.every((q,b)=>b===a||RW(q)!==RW(r)))add('floorAlone',a,'Wants a floor to themselves: no other crew on their floor.',p=>p.every((q,b)=>b===a||RW(q)!==RW(p[a])));
+    {const occ=new Set(sol);if([0,1,2,3,4,5,6,7,8].some(x=>ADJ[r][x]&&!occ.has(x)))add('emptyNext',a,'Needs an empty room next door to stash the gear.',p=>{for(let x=0;x<9;x++)if(ADJ[p[a]][x]&&!p.includes(x))return true;return false});}
     for(let b=0;b<N;b++){
       if(b===a)continue;const B=CREW[b].name,rb=sol[b];
-      if(ADJ[r][rb])add('adjCrew',a,`Must be next to ${B}.`,p=>ADJ[p[a]][p[b]],b);
-      else add('notAdj',a,`Can’t stand being next to ${B}.`,p=>!ADJ[p[a]][p[b]],b);
-      if(RW(r)===RW(rb))add('sameRow',a,`Same floor as ${B}.`,p=>RW(p[a])===RW(p[b]),b);
-      if(RW(r)<RW(rb))add('above',a,`On a higher floor than ${B}.`,p=>RW(p[a])<RW(p[b]),b);
-      if(CL(r)<CL(rb))add('westOf',a,`Further west than ${B}.`,p=>CL(p[a])<CL(p[b]),b);
+      if(ADJ[r][rb])add('adjCrew',a,vo(a,'adj')(B),p=>ADJ[p[a]][p[b]],b);
+      else add('notAdj',a,vo(a,'notAdj')(B),p=>!ADJ[p[a]][p[b]],b);
+      if(RW(r)===RW(rb))add('sameRow',a,`Wants to be on the same floor as ${B}.`,p=>RW(p[a])===RW(p[b]),b);
+      if(RW(r)<RW(rb))add('above',a,`Wants to be on a higher floor than ${B}.`,p=>RW(p[a])<RW(p[b]),b);
+      if(CL(r)<CL(rb))add('westOf',a,`Wants to be further west than ${B}.`,p=>CL(p[a])<CL(p[b]),b);
+      if(RW(r)!==RW(rb))add('notSameRow',a,`Won’t share a floor with ${B}.`,p=>RW(p[a])!==RW(p[b]),b);
+      if(RW(r)!==RW(rb)&&CL(r)!==CL(rb))add('farFrom',a,`Wants a different floor and a different wing from ${B}.`,p=>RW(p[a])!==RW(p[b])&&CL(p[a])!==CL(p[b]),b);
     }
   }
   return C;
@@ -277,17 +310,21 @@ function generate(seed,d){
   let alive=PERMS;const chosen=[];
   for(const c of C){if(alive.length===1)break;const nx=alive.filter(c.f);if(nx.length<alive.length){chosen.push(c);alive=nx}}
   sh(chosen);
+  // Drop any demand the others already make unnecessary. Each demand's pass/fail over all
+  // arrangements is computed once; "fails" counts how many kept demands each arrangement breaks.
+  const NP=PERMS.length,masks=chosen.map(c=>{const m=new Uint8Array(NP);for(let q=0;q<NP;q++)m[q]=c.f(PERMS[q])?0:1;return m});
+  const fails=new Uint8Array(NP);for(const m of masks)for(let q=0;q<NP;q++)fails[q]+=m[q];
   for(let i=chosen.length-1;i>=0;i--){
-    const others=chosen.filter((_,j)=>j!==i);let cnt=0;
-    for(const p of PERMS){if(others.every(c=>c.f(p))&&++cnt>1)break}
-    if(cnt===1)chosen.splice(i,1);
+    const m=masks[i];let cnt=0;
+    for(let q=0;q<NP;q++){if(fails[q]-m[q]===0&&++cnt>1)break}
+    if(cnt===1){for(let q=0;q<NP;q++)fails[q]-=m[q];chosen.splice(i,1);masks.splice(i,1)}
   }
   chosen.sort((x,y)=>x.o-y.o);
   return {rooms,target,sol,rules:chosen};
 }
 
 // Step-by-step solver used for hints
-const UNARY=new Set(['inRoom','notInRoom','tag','notTag','adjRoom','notAdjRoom','row','notRow','col','notCol','corner','notCorner']);
+const UNARY=new Set(['inRoom','notInRoom','tag','notTag','adjRoom','notAdjRoom','row','notRow','col','notCol','corner','notCorner','seeRoom','adjTag']);
 const pc=m=>{let n=0;while(m){n+=m&1;m>>=1}return n},first=m=>{let r=0;while(!(m>>r&1))r++;return r};
 function solvePath(P){
   const {rooms,rules}=P,dom=Array(N).fill(511),placed=Array(N).fill(false),steps=[];
@@ -385,7 +422,7 @@ function start(mode,d,seed){
   $('#target').textContent='Casing the joint…';
   setTimeout(()=>{
     const puz=generateLevel(seed,d);
-    S={mode,d,puz,place:Array(N).fill(-1),sel:null,alarms:0,log:[],bad:new Set(),done:null,path:puz.path||null,hint:null,seen:0,msg:'',just:null};
+    S={mode,d,puz,place:Array(N).fill(-1),sel:null,alarms:0,log:[],bad:new Set(),done:null,path:puz.path||null,hint:null,seen:0,msg:'',just:null,live:d<2,moves:0,checked:false,happy:new Set()};
     $('#num').textContent=mode==='daily'?`Heist #${NUMBER} · ${now.toLocaleDateString(undefined,{month:'short',day:'numeric'})}`:'Practice heist';
     $('#diff').textContent=DN[d];$('#target').textContent=puz.target;
     $('#daily').hidden=mode==='daily';
@@ -407,16 +444,19 @@ function draw(){
   $('#board').innerHTML=cells.join('');
   $('#board').classList.toggle('picking',S.sel!==null);
   $('#tray').innerHTML=CREW.map((_,c)=>S.place[c]<0?tok(c):'').join('');
-  $('#cards').innerHTML=CREW.map((k,c)=>{const rs=P.rules.filter(x=>x.o===c),r=S.place[c];const where=S.sel===c?'Picked up. Tap a room on the map.':r>=0?`In the ${P.rooms[r].n}`:'Not placed yet. Tap to place.';return `<div class="card${S.bad.has(c)?' bad':''}${c===F?' focus':''}${S.sel===c?' sel':''}" data-c="${c}"><button class="pick" data-c="${c}" aria-label="Pick up ${k.name}" ${S.done?'disabled':''}>${sprite(c,moodOf(c))}</button><div><b>${k.name}</b> <span class="mute">· ${k.role}</span><div class="where">${S.done?'':where}</div><ul>${rs.length?rs.map(x=>`<li>${x.txt}</li>`).join(''):'<li class="mute">No demands. A true professional.</li>'}</ul></div></div>`}).join('');
+  $('#cards').innerHTML=CREW.map((k,c)=>{const rs=P.rules.filter(x=>x.o===c),r=S.place[c];const where=S.sel===c?'Picked up. Tap a room on the map.':r>=0?`In the ${P.rooms[r].n}`:'Not placed yet. Tap to place.';return `<div class="card${S.bad.has(c)?' bad':''}${c===F?' focus':''}${S.sel===c?' sel':''}" data-c="${c}"><button class="pick" data-c="${c}" aria-label="Pick up ${k.name}" ${S.done?'disabled':''}>${sprite(c,moodOf(c))}</button><div><b>${k.name}</b> <span class="mute">· ${k.role}</span><div class="where">${S.done?'':where}</div><ul>${rs.length?rs.map(x=>{const st=S.live?ruleState(x,S.place):S.checked?(x.f(S.place)?'ok':'bad'):'wait';return `<li class="ck-${st}"><span class="ck" aria-label="${st==='ok'?'met':st==='bad'?'broken':'not decided yet'}">${st==='ok'?'✓':st==='bad'?'✗':'·'}</span>${x.txt}</li>`}).join(''):'<li class="mute ck-ok"><span class="ck">✓</span>No demands. A true professional.</li>'}</ul></div></div>`}).join('');
   document.querySelectorAll('.al').forEach((el,i)=>{const src=i<S.alarms?ALARM_RING:ALARM_BASE;if(el.getAttribute('src')!==src)el.setAttribute('src',src)});
   $('.alarms').setAttribute('aria-label',`Alarms tripped: ${S.alarms} of 3`);
-  $('#go').disabled=!!S.done||S.place.some(r=>r<0);
+  $('#go').disabled=!!S.done||S.place.some(r=>r<0);$('#go').hidden=S.live;
+  $('.alarms').classList.toggle('live',S.live);$('#moves').hidden=!S.live;$('#moves').textContent=`${S.moves} ${S.moves===1?'move':'moves'}`;
+  $('#dsub').textContent=S.live?'Everyone has demands. Make them all happy.':'Everyone has demands. Meet them all, or the alarm goes off.';
   $('#log').innerHTML=S.log.join('<br>');
   const placed=S.place.filter(r=>r>=0).length;
   $('#tip').hidden=placed>0||!!S.done;
   const st2=$('#status');
   if(S.done)st2.textContent=S.msg;
   else if(S.sel!==null){st2.innerHTML=`Placing <b>${CREW[S.sel].name}</b>. Tap a room${S.place[S.sel]>=0?' (or the tray to take them off)':''}. <button class="x" id="cancel">Cancel</button>`}
+  else if(S.live){const sad=[...S.bad].map(c=>CREW[c].name);st2.textContent=`${placed} of ${N} crew placed.`+(sad.length?` ${sad.length>2?sad.slice(0,-1).join(', ')+' and '+sad[sad.length-1]:sad.join(' and ')} ${sad.length>1?'aren’t':'isn’t'} happy.`:placed?' Everyone’s happy so far.':'')}
   else st2.textContent=S.msg||(placed<N?`${placed} of ${N} crew placed.`:'Everyone’s in position. Press Go!');
   if(S.just!==null)setTimeout(()=>{S.just=null},300);
   $('#hint').disabled=!!S.done;
@@ -429,9 +469,54 @@ function draw(){
   }
 }
 function move(c,r){
+  if(S.place[c]===r)return;
   if(r>=0){const o=S.place.indexOf(r);if(o>=0&&o!==c)S.place[o]=S.place[c]}
-  S.place[c]=r;S.bad=new Set();S.msg='';S.just=r>=0?c:null;if(r>=0)buzz(8);
+  S.place[c]=r;S.bad=new Set();S.msg='';S.checked=false;S.just=r>=0?c:null;S.moves++;
+  if(r>=0){buzz(8);sfx('place')}
+  if(S.live)react();
 }
+// Easy and Medium: each demand is met, broken, or not decided yet (someone it mentions isn't placed).
+function ruleState(x,pl){
+  if(x.k==='floorAlone'){
+    if(pl[x.o]<0)return 'wait';
+    if(pl.some((q,b)=>b!==x.o&&q>=0&&RW(q)===RW(pl[x.o])))return 'bad';
+    return pl.every(q=>q>=0)?'ok':'wait';
+  }
+  if(x.k==='emptyNext'){
+    if(pl[x.o]<0)return 'wait';
+    const nb=[0,1,2,3,4,5,6,7,8].filter(q=>ADJ[pl[x.o]][q]);
+    if(nb.every(q=>pl.includes(q)))return 'bad';
+    return pl.every(q=>q>=0)?'ok':'wait';
+  }
+  if(x.k==='lone'||x.k==='nbrs'){
+    if(pl[x.o]<0)return 'wait';
+    let n=0;for(let b=0;b<N;b++)if(b!==x.o&&pl[b]>=0&&ADJ[pl[x.o]][pl[b]])n++;
+    if(n>x.n)return 'bad';
+    return pl.every(q=>q>=0)?(n===x.n?'ok':'bad'):'wait';
+  }
+  if(pl[x.o]<0||(x.b>=0&&pl[x.b]<0))return 'wait';
+  return x.f(pl)?'ok':'bad';
+}
+function react(){
+  const st=S.puz.rules.map(x=>ruleState(x,S.place)),bad=new Set(),happy=new Set();
+  S.puz.rules.forEach((x,i)=>{if(st[i]==='bad')bad.add(x.o)});
+  CREW.forEach((_,c)=>{const mine=S.puz.rules.map((x,i)=>x.o===c?st[i]:null).filter(Boolean);if(S.place[c]>=0&&mine.length&&mine.every(v=>v==='ok'))happy.add(c)});
+  const newlySad=[...bad].some(c=>!S.bad.has(c)),newlyHappy=[...happy].some(c=>!S.happy.has(c));
+  S.bad=bad;S.happy=happy;
+  if(S.place.every(q=>q>=0)&&st.every(v=>v==='ok')){S.done='win';S.sel=null;S.msg=`Clean getaway in ${S.moves} moves!`;buzz([20,40,20,40,80]);setTimeout(()=>sfx('win'),120);setTimeout(showEnd,700);return}
+  if(newlySad)setTimeout(()=>sfx('sad'),90);else if(newlyHappy)setTimeout(()=>sfx('happy'),90);
+}
+// Sound: tiny square-wave blips made in the browser, no audio files.
+let AC=null,soundOn=true;try{soundOn=localStorage.getItem('heistle-sound')!=='off'}catch(e){}
+const SFX={pick:[[660,.05]],place:[[392,.05],[523,.06]],happy:[[784,.07],[1047,.11]],sad:[[330,.09],[247,.15]],alarm:[[880,.12],[660,.12],[880,.12],[660,.18]],win:[[523,.09],[659,.09],[784,.09],[1047,.26]]};
+function sfx(name){
+  if(!soundOn)return;
+  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+    let t=AC.currentTime+.01;
+    for(const[f,d]of SFX[name]){const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);t+=d*.92}
+  }catch(e){}
+}
+function drawSnd(){const b=$('#snd');b.setAttribute('aria-pressed',soundOn);b.setAttribute('aria-label',soundOn?'Sound on':'Sound off');$('#sndw').style.display=soundOn?'':'none';$('#sndx').style.display=soundOn?'none':''}
 const buzz=pat=>{try{navigator.vibrate&&navigator.vibrate(pat)}catch(e){}};
 function go(){
   if(S.done||S.place.some(r=>r<0))return;
@@ -444,12 +529,12 @@ function go(){
     S.place.forEach((r,c)=>{if(!best||r!==best[c])bad.add(c)});
     if(!bad.size)bad.add(...S.puz.rules.filter(x=>!x.f(S.place)).map(x=>x.o));
   }
-  S.log.push(CREW.map((_,i)=>bad.has(i)?'🟥':'🟩').join(''));S.sel=null;S.hint=null;
-  if(!bad.size){S.done='win';S.msg='Clean getaway!';buzz([20,40,20,40,80])}
+  S.log.push(CREW.map((_,i)=>bad.has(i)?'🟥':'🟩').join(''));S.sel=null;S.hint=null;S.checked=true;
+  if(!bad.size){S.done='win';S.msg='Clean getaway!';buzz([20,40,20,40,80]);sfx('win')}
   else{
     S.alarms++;S.bad=bad;
-    if(S.alarms>=3){S.done='lose';S.bad=new Set();S.place=S.puz.sol.slice();S.msg='Busted. Here’s how the job should have gone.';buzz([60,60,60])}
-    else{buzz([30,50,30]);S.msg=`${bad.size===1?'One crew member is':NUM[bad.size][0].toUpperCase()+NUM[bad.size].slice(1)+' crew members are'} in the wrong room. The alarm is ringing! ${3-S.alarms} ${3-S.alarms===1?'alarm':'alarms'} left.`;}
+    if(S.alarms>=3){S.done='lose';S.bad=new Set();S.place=S.puz.sol.slice();S.msg='Busted. Here’s how the job should have gone.';buzz([60,60,60]);sfx('alarm')}
+    else{buzz([30,50,30]);sfx('alarm');S.msg=`${bad.size===1?'One crew member is':NUM[bad.size][0].toUpperCase()+NUM[bad.size].slice(1)+' crew members are'} in the wrong room. The alarm is ringing! ${3-S.alarms} ${3-S.alarms===1?'alarm':'alarms'} left.`;}
   }
   draw();
   if(bad.size){const el=document.querySelectorAll('.al')[S.alarms-1];if(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}}
@@ -457,14 +542,14 @@ function go(){
 }
 function shareText(){
   const head=S.mode==='daily'?`Heistle #${NUMBER} · ${DN[S.d]}`:`Heistle practice · ${DN[S.d]}`;
-  const tail=S.done==='win'?`Clean getaway in ${S.log.length} 💰`:'Busted 🚨';
+  const tail=S.live?`Clean getaway in ${S.moves} moves 💰`:S.done==='win'?`Clean getaway in ${S.log.length} 💰`:'Busted 🚨';
   return [head,S.puz.target,...S.log,tail+(S.seen?` · 💡 ${S.seen} ${S.seen===1?'hint':'hints'}`:'')].join('\n');
 }
 function showEnd(){
   const win=S.done==='win';
   $('#mbox').classList.toggle('lost',!win);
   $('#mt').textContent=win?'Clean getaway!':'Busted!';
-  $('#mm').textContent=win?`The crew slipped out with the loot on attempt ${S.log.length}.`:'Three alarms and the guards came running. The correct plan is on the board.';
+  $('#mm').textContent=win?(S.live?`Everyone’s happy. The crew slipped out with the loot in ${S.moves} moves.`:`The crew slipped out with the loot on attempt ${S.log.length}.`):'Three alarms and the guards came running. The correct plan is on the board.';
   $('#mcrew').innerHTML=CREW.map((_,c)=>`<span style="width:54px;height:54px;display:inline-block">${sprite(c,win?'c':'u').replace('class="px','style="width:54px;height:54px" class="px')}</span>`).join('');
   $('#share').textContent=shareText();$('#cmsg').textContent='';
   $('#modal').classList.add('open');$('#copy').focus();
@@ -474,11 +559,11 @@ document.addEventListener('click',e=>{
   if(!S||S.done||Date.now()<noClickUntil)return;
   if(e.target.closest('#cancel')){S.sel=null;draw();return}
   const card=e.target.closest('.card[data-c]');
-  if(card){const c=+card.dataset.c;S.sel=S.sel===c?null:c;draw();
+  if(card){const c=+card.dataset.c;S.sel=S.sel===c?null:c;if(S.sel!==null)sfx('pick');draw();
     if(S.sel!==null){const b=$('#board').getBoundingClientRect();if(b.top<0&&getComputedStyle($('#board')).position!=='sticky'||b.bottom>innerHeight)$('#board').scrollIntoView({block:'start',behavior:'smooth'})}
     return}
   const t=e.target.closest('.tok'),room=e.target.closest('.room'),tray=e.target.closest('.tray');
-  if(t&&!(S.sel!==null&&room&&+t.dataset.c!==S.sel)){const c=+t.dataset.c;S.sel=S.sel===c?null:c;draw();return}
+  if(t&&!(S.sel!==null&&room&&+t.dataset.c!==S.sel)){const c=+t.dataset.c;S.sel=S.sel===c?null:c;if(S.sel!==null)sfx('pick');draw();return}
   if(S.sel===null)return;
   if(room){move(S.sel,+room.dataset.r);S.sel=null;draw()}
   else if(tray){move(S.sel,-1);S.sel=null;draw()}
@@ -494,7 +579,7 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('pointermove',e=>{
   if(!drag)return;
   if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<10)return;
-    drag.on=true;drag.ghost=document.createElement('div');drag.ghost.className='ghost';drag.ghost.innerHTML=sprite(drag.c,moodOf(drag.c));document.body.appendChild(drag.ghost);drag.el.style.opacity='.35'}
+    drag.on=true;sfx('pick');drag.ghost=document.createElement('div');drag.ghost.className='ghost';drag.ghost.innerHTML=sprite(drag.c,moodOf(drag.c));document.body.appendChild(drag.ghost);drag.el.style.opacity='.35'}
   drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
   const z=document.elementFromPoint(e.clientX,e.clientY);
   document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));
@@ -518,7 +603,9 @@ $('#hint').addEventListener('click',()=>{if(!S||S.done)return;if(!S.path)S.path=
 $('#hnext').addEventListener('click',()=>{if(S.hint<S.path.length-1)showHint(S.hint+1)});
 $('#hprev').addEventListener('click',()=>{if(S.hint>0){S.hint--;draw()}});
 $('#hclose').addEventListener('click',()=>{S.hint=null;draw();$('#hint').focus()});
-$('#clear').addEventListener('click',()=>{if(!S||S.done)return;S.place.fill(-1);S.sel=null;S.bad=new Set();draw()});
+$('#clear').addEventListener('click',()=>{if(!S||S.done)return;S.place.fill(-1);S.sel=null;S.bad=new Set();S.happy=new Set();S.checked=false;S.msg='';draw()});
+$('#snd').addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem('heistle-sound',soundOn?'on':'off')}catch(e){}drawSnd();if(soundOn)sfx('pick')});
+drawSnd();
 $('#newp').addEventListener('click',()=>start('practice',+$('#pd').value,'practice-'+Date.now()+'-'+Math.random()));
 $('#daily').addEventListener('click',()=>start('daily',DOW[now.getDay()],`heistle-${Y}-${M+1}-${D}`));
 $('#close').addEventListener('click',()=>$('#modal').classList.remove('open'));
