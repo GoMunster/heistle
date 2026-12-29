@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heistle</title>
+<meta name="claude:search" content="Heistle is a playable prototype of a daily logic puzzle game about planning a heist. Players place six crew members into rooms on a blueprint floor plan so every crew member's demands are met, then press Go; any broken rule trips the alarm, and three alarms means you're busted. It looks like a glowing blue architectural blueprint with pixel-art crew sprites whose faces react to the game and resembles seating puzzles, logic grids and Wordle-style daily games with a shareable result.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f2d52;--deep:#0a1f3a;--line:#7fb8ff;--grid:rgba(127,184,255,.12);--ink:#eaf4ff;--mute:#a9c6ea;--gold:#ffc94a;--red:#ff5a5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background-color:var(--bg);background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAFhJREFUWIVjlLFL/88wgICFgYGB4fP71zgV8AqK0lSeiXi30gaMOmDUAQPuAMbRcoB4t9IGjDpg1AED7oDRcmDAo2DUAaMOGHAHjJYDAx4Fow4YdcCAOwAAuNY2eRPkbaIAAAAASUVORK5CYII=);background-size:128px 128px;image-rendering:pixelated;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Silkscreen,monospace;font-weight:700;line-height:1.05;margin:0}
+.room,.btn,.tray,.hp,select,.mbox,.prac,.tag,.chip,#share,.card.focus{border-radius:0!important}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mute{color:var(--mute);font-size:14px}
+:root{--s:4}@media(max-width:1180px){:root{--s:3}}@media(max-width:520px){:root{--s:2}}
+body{background-size:calc(var(--s)*32px) calc(var(--s)*32px)}
+body *{image-rendering:auto}.px,.al{image-rendering:pixelated}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--deep);border-bottom:2px solid var(--line)}
+.hd{max-width:1240px;margin:auto;padding:16px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(34px,6vw,50px);color:var(--gold)}
+.chip{display:inline-block;padding:1px 10px;border-radius:99px;border:1.5px solid var(--line);font-size:13px;color:var(--line);margin-left:8px}
+#target{font-size:19px;font-weight:700}
+.alarms{display:flex;gap:8px;align-items:center}
+.alarms{gap:4px}
+.al{width:48px;height:48px;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+@media(max-width:520px){.al{width:32px;height:32px}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.al.shake{animation:shake .12s steps(2) 5}
+</style>
+<header><div class="hd">
+  <div><h1>Heistle</h1><div class="mute"><span id="num">Daily heist</span><span class="chip" id="diff">…</span></div></div>
+  <div><div class="mute">Tonight’s target</div><div id="target">Casing the joint…</div></div>
+  <div class="alarms" aria-label="Alarms tripped"><span class="mute">Alarms</span><img class="al" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAADpJREFUOI1jYBgFtAWZXI7/M7kc/1OskSSD8CnEJsdEsvNGDaCxAcTENboaRlI0I4Pp3/YzMjAwMAAAj0UVDllkKx8AAAAASUVORK5CYII=" alt="" width="16" height="16"><img class="al" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAADpJREFUOI1jYBgFtAWZXI7/M7kc/1OskSSD8CnEJsdEsvNGDaCxAcTENboaRlI0I4Pp3/YzMjAwMAAAj0UVDllkKx8AAAAASUVORK5CYII=" alt="" width="16" height="16"><img class="al" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAADpJREFUOI1jYBgFtAWZXI7/M7kc/1OskSSD8CnEJsdEsvNGDaCxAcTENboaRlI0I4Pp3/YzMjAwMAAAj0UVDllkKx8AAAAASUVORK5CYII=" alt="" width="16" height="16"></div>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:20px 16px 48px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}}
+/* Phones: big Go and Hint in a bottom bar (thumb zone); the floor plan stays pinned on tall-enough screens */
+@media(max-width:520px){
+  .hd{padding:8px 16px;gap:2px 12px;align-items:center}h1{font-size:28px}
+  .hd>div:first-child{display:flex;align-items:baseline;gap:10px;flex-basis:100%}.hd>div:first-child .chip{margin-left:4px}
+  .hd>div:nth-child(2){order:2;flex:1 1 0;display:flex;gap:6px;align-items:baseline;min-width:0}.hd>div:nth-child(2) .mute{display:none}
+  #target{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .alarms{order:3;gap:2px}.alarms .mute{display:none}
+  .wide{display:none}.ctl .btn{white-space:nowrap}
+  main{display:flex;flex-direction:column;gap:0;padding-top:0;padding-bottom:calc(132px + env(safe-area-inset-bottom))}
+  main>section{display:contents}
+  .board{order:0;background:#0f2d52;padding:10px 16px 8px;margin:0 -16px;border-bottom:2px solid var(--line)}
+  .hp{order:1}.log{order:2;font-size:16px}main .tip{order:3;margin:10px 0 0;font-size:14px}main .tray{order:4;min-height:0;padding:6px 4px;margin-top:6px;gap:2px;justify-content:space-between;flex-wrap:nowrap}main .tray .tok{min-width:48px;flex:1 1 0}main .log{margin-top:8px}main .hp{margin-top:10px}.dos{order:5;margin-top:20px}
+  .tray:empty{display:none}
+  .ctl{position:fixed;left:0;right:0;bottom:0;z-index:7;margin:0;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--deep);border-top:2px solid var(--line);gap:8px;box-shadow:0 -8px 12px -8px rgba(0,0,0,.6)}
+  #status{font-size:15px;line-height:1.3;min-height:20px}
+  .ctl .btn{min-height:48px;flex:1 1 0;padding:0 8px}
+  .ctl .go{order:3;flex:1.4 1 0}#hint{order:1}#clear{order:2}
+  .hp{scroll-margin-top:360px}
+}
+@media(max-width:520px){html{scroll-padding-bottom:140px}}
+@media(max-width:520px) and (min-height:600px){
+  html{scroll-padding-top:370px}
+  .board{position:sticky;top:0;z-index:6;box-shadow:0 8px 10px -8px rgba(0,0,0,.7)}
+}
+.board{display:grid;grid-template-columns:22px repeat(3,calc(var(--s)*48px + 4px));gap:8px;justify-content:start}
+@media(max-width:520px){.board{grid-template-columns:16px repeat(3,calc(var(--s)*48px + 4px));gap:4px}}
+.wl{color:var(--mute);font-size:13px;text-align:center}
+.fl{color:var(--mute);font-size:13px;writing-mode:vertical-rl;transform:rotate(180deg);align-self:center;justify-self:center;white-space:nowrap}
+.room{width:calc(var(--s)*48px + 4px);height:calc(var(--s)*46px + 4px);overflow:hidden;border:2px solid var(--line);border-radius:6px;background:rgba(10,31,58,.6);padding:calc(var(--s)*2px);display:flex;flex-direction:column;gap:4px;transition:background .2s,border-color .2s;cursor:pointer}
+.rn{font-weight:700;font-size:14px;line-height:1.15}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:13px;line-height:1.3;padding:0 6px;border-radius:4px;background:rgba(127,184,255,.18);color:var(--line)}
+.picking .room{border-style:dashed}
+.room.over{background:rgba(255,201,74,.18)}
+.room.bad{border-color:var(--red);background:rgba(255,90,90,.22);box-shadow:inset 0 0 0 2px var(--red)}
+.slot{margin-top:auto;display:flex;justify-content:center}
+.room.art{background-color:transparent;image-rendering:pixelated;background-repeat:no-repeat;background-image:linear-gradient(#0a1f3a,#0a1f3a),var(--art);background-size:100% calc(var(--s)*6px),calc(var(--s)*48px) calc(var(--s)*40px);background-position:left top,left bottom}
+.room.art.bad{background-color:transparent;background-repeat:no-repeat;background-image:linear-gradient(rgba(255,90,90,.3),rgba(255,90,90,.3)),linear-gradient(#0a1f3a,#0a1f3a),var(--art);background-size:100% 100%,100% calc(var(--s)*6px),calc(var(--s)*48px) calc(var(--s)*40px);background-position:left top,left top,left bottom}
+.room.art.over,.room.art.pin{background-color:transparent;background-repeat:no-repeat;background-image:linear-gradient(rgba(255,201,74,.22),rgba(255,201,74,.22)),linear-gradient(#0a1f3a,#0a1f3a),var(--art);background-size:100% 100%,100% calc(var(--s)*6px),calc(var(--s)*48px) calc(var(--s)*40px);background-position:left top,left top,left bottom}
+.room.art.nope{background-color:transparent;background-repeat:no-repeat;background-image:repeating-linear-gradient(45deg,transparent 0 9px,rgba(255,90,90,.35) 9px 12px),linear-gradient(#0a1f3a,#0a1f3a),var(--art);background-size:100% 100%,100% calc(var(--s)*6px),calc(var(--s)*48px) calc(var(--s)*40px);background-position:left top,left top,left bottom}
+.tok{border:0;background:none;padding:0;display:inline-flex;flex-direction:column;align-items:center;font-size:13px;font-weight:500;touch-action:manipulation;min-width:44px}
+.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.tok .px{width:calc(var(--s)*18px);height:calc(var(--s)*18px);transition:transform .15s}
+.rn{text-shadow:0 2px 0 #06101f}
+@media(max-width:520px){.room .tok span{display:none}.rn{font-size:13px}.room.art .tags{display:none}.room .tag{font-size:13px;padding:0 4px}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-12px)}60%{transform:translateY(-12px)}}
+.hop{animation:hop .7s steps(4) infinite}
+.tok.sel .px{transform:translateY(-4px) scale(1.1);filter:drop-shadow(0 0 8px var(--gold))}
+.tray{margin-top:14px;min-height:100px;border:2px dashed rgba(127,184,255,.5);border-radius:8px;padding:10px;display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center}
+.tray:empty::after{content:'Crew in position. Press Go when ready.';color:var(--mute);font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--line);background:transparent;font-weight:700}
+.go{background:var(--gold);border-color:var(--gold);color:#1a1200;font-family:Silkscreen,monospace;font-weight:700;font-size:20px;padding:0 30px;box-shadow:4px 4px 0 #0a1f3a}
+.go:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #0a1f3a}
+.go:disabled{opacity:.45;cursor:not-allowed}
+select{font:inherit;font-size:16px;min-height:44px;background:var(--deep);color:var(--ink);border:2px solid var(--line);border-radius:8px;padding:0 10px}
+#status{flex-basis:100%;min-height:24px;font-weight:500}
+#status .x{border:0;background:none;color:var(--gold);font:inherit;font-weight:700;text-decoration:underline;padding:0 4px;min-height:32px}
+.tip{margin:14px 0 0;color:var(--mute);font-size:15px}
+.tok{min-height:44px}
+.room .tok.just .px{animation:pop .28s steps(3)}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.ghost{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-60%);filter:drop-shadow(0 6px 6px rgba(0,0,0,.5))}
+.ghost .px{width:56px;height:56px}
+.tok{touch-action:none}
+.card[data-c]{cursor:pointer}
+@media(hover:hover){.card[data-c]:hover{background:rgba(127,184,255,.07)}}
+.card.sel{background:rgba(255,201,74,.12);outline:2px solid var(--gold);outline-offset:-2px}
+.pick{border:0;background:none;padding:0;min-width:54px;min-height:54px;display:flex;align-items:flex-start}
+.where{font-size:14px;color:var(--mute);margin-top:2px}
+.card.sel .where{color:var(--gold);font-weight:500}
+html{touch-action:manipulation}
+.log{margin-top:6px;font-size:20px;letter-spacing:2px;line-height:1.35}
+.room.maybe{outline:3px dashed var(--gold);outline-offset:-7px}
+.room.nope{opacity:.55;background-image:repeating-linear-gradient(45deg,transparent 0 9px,rgba(255,90,90,.35) 9px 12px)}
+.room.pin{outline:3px solid var(--gold);outline-offset:-7px;background:rgba(255,201,74,.2)}
+.hp{margin-top:14px;border:2px solid var(--gold);border-radius:10px;background:var(--deep);padding:14px 16px}
+.hph{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hph b{color:var(--gold);font-family:Silkscreen,monospace;font-weight:700;font-size:20px}
+.hp p{margin:8px 0;font-size:16px}
+.hnav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ic{min-width:44px;padding:0 12px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.card.focus{background:rgba(255,201,74,.1);outline:2px solid var(--gold);outline-offset:-2px;border-radius:6px}
+</style>
+<main>
+<section aria-label="Floor plan">
+  <div class="board" id="board"></div>
+  <p class="tip" id="tip">Tap a crew member, then a room.</p>
+  <div class="tray" id="tray" aria-label="Unplaced crew"></div>
+  <div class="ctl" id="bar">
+    <div id="status" aria-live="polite"></div>
+    <button class="btn go" id="go" disabled>Go</button>
+    <button class="btn" id="clear">Clear<span class="wide"> board</span></button>
+    <button class="btn" id="hint">Hint</button>
+  </div>
+  <div class="hp" id="hp" hidden>
+    <div class="hph"><b id="hn">Hint</b><button class="btn ic" id="hclose" aria-label="Close hints">✕</button></div>
+    <p id="ht" aria-live="polite"></p>
+    <p class="mute" id="hl"></p>
+    <div class="hnav"><button class="btn ic" id="hprev" aria-label="Previous step">←</button><button class="btn" id="hnext">Next step →</button></div>
+  </div>
+  <div class="log" id="log"></div>
+</section>
+
+<style>
+.dos{background:var(--deep);border:2px solid var(--line);padding:20px;box-shadow:6px 6px 0 rgba(5,15,30,.6)}
+@media(max-width:520px){.dos{padding:14px}}
+.dos h2{font-size:26px;color:var(--gold);margin-bottom:6px}
+.card{display:grid;grid-template-columns:54px minmax(0,1fr);gap:2px 12px;padding:12px 0;border-top:1px solid rgba(127,184,255,.35)}
+.card .px{width:54px;height:54px}
+.card b{font-size:17px}
+.card ul{margin:4px 0 0;padding-left:18px}
+.card li{font-size:15px}
+.card.bad b{color:var(--red)}
+details{margin-top:18px;border-top:1px solid rgba(127,184,255,.35);padding-top:12px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+details p{margin:6px 0;font-size:15px}
+.prac{margin-top:18px;padding:14px;border:2px solid rgba(127,184,255,.4);border-radius:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.prac .mute{flex-basis:100%}
+</style>
+<aside class="dos">
+  <h2>Crew dossier</h2>
+  <div class="mute">Everyone has demands. Meet them all, or the alarm goes off.</div>
+  <div id="cards"></div>
+  <details>
+    <summary>How to play</summary>
+    <p>Tap a crew member, in the tray or in this dossier, then tap a room to place them. You can also drag them. Tap a placed crew member and then the tray to send them back. One crew member per room, and three rooms stay empty.</p>
+    <p>“Next to” means sharing a wall: up, down, left or right, never diagonal. Floors run top to ground; wings run west to east.</p>
+    <p>Stuck? Press <b>Hint</b> to see the first step a good thief would take, then <b>Next step</b> to keep going. Hints used show up on your share card.</p>
+    <p>Press <b>Go</b> when all six are placed. Anyone placed in the wrong room has their room flash red, but you’re not told where they should go. Three alarms and you’re busted.</p>
+  </details>
+  <div class="prac">
+    <div class="mute">Practice heists are made fresh in your browser each time.</div>
+    <select id="pd" aria-label="Practice difficulty"><option value="0">Easy</option><option value="1" selected>Medium</option><option value="2">Hard</option></select>
+    <button class="btn" id="newp">New practice heist</button>
+    <button class="btn" id="daily" hidden>Back to today’s heist</button>
+  </div>
+</aside>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(5,15,30,.78);display:none;place-items:center;padding:16px;z-index:9}
+.modal.open{display:grid}
+.mbox{background:var(--deep);border:2px solid var(--gold);border-radius:12px;max-width:420px;width:100%;padding:24px}
+.mbox h2{font-size:34px;color:var(--gold)}
+.mbox.lost h2{color:var(--red)}
+#share{background:var(--bg);padding:12px;border-radius:8px;white-space:pre-wrap;font:15px/1.45 Rubik,sans-serif;margin:14px 0}
+</style>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="mbox" id="mbox">
+    <h2 id="mt"></h2>
+    <div id="mcrew" style="display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px"></div>
+    <p id="mm"></p>
+    <pre id="share"></pre>
+    <div class="ctl"><button class="btn go" id="copy">Copy result</button><button class="btn" id="close">Close</button></div>
+    <div id="cmsg" class="mute" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+{
+// GEN-START
+function rngFrom(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=h>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const CREW=[
+ {name:'Pixel',role:'Hacker',col:'#4fd1c5',acc:'headset'},
+ {name:'Tank',role:'Muscle',col:'#f6ad55',acc:'beanie'},
+ {name:'Hawk',role:'Lookout',col:'#90cdf4',acc:'goggles'},
+ {name:'Wheels',role:'Driver',col:'#fc8181',acc:'cap'},
+ {name:'Pip',role:'Rookie',col:'#c6f6d5',acc:'sprout'},
+ {name:'Velvet',role:'Grifter',col:'#d6bcfa',acc:'tophat'}];
+const ROOMS=[
+ {n:'Vault',t:[]},{n:'Server Room',t:[]},
+ {n:'Lobby',t:['exit','window']},{n:'Air Vents',t:['tight']},{n:'Rooftop',t:['exit','window']},
+ {n:'Loading Dock',t:['exit']},{n:'Security Office',t:['window']},{n:'Gallery',t:['window']},
+ {n:'Storage Closet',t:['tight']},{n:'Boiler Room',t:[]},{n:'Elevator Shaft',t:['tight']},
+ {n:'Kitchen',t:['window']},{n:'Laundry Chute',t:['tight','exit']}];
+const TARGETS=['The Museum of Antique Cheese','The Grand Velvet Casino','The Royal Snow Globe Archive','The Midnight Bakery Bank','The Duchess’s Hat Collection','The Golden Rubber Duck Gala','The Moonstone Observatory','The Very Exclusive Sock Vault','The Clockmaker’s Guild','The Penguin Embassy','The Opera House Chandelier','The Marble Marble Museum'];
+const FLOORS=['top floor','middle floor','ground floor'],WINGS=['west wing','center wing','east wing'];
+const NUM=['no','one','two','three','four','five','six'];
+const N=6,RW=i=>i/3|0,CL=i=>i%3,CORNER=i=>i===0||i===2||i===6||i===8;
+const ADJ=[];for(let i=0;i<9;i++){ADJ[i]=[];for(let j=0;j<9;j++)ADJ[i][j]=Math.abs(RW(i)-RW(j))+Math.abs(CL(i)-CL(j))===1}
+const PERMS=(()=>{const out=[],cur=[],used=Array(9).fill(false);(function rec(){if(cur.length===N){out.push(cur.slice());return}for(let r=0;r<9;r++)if(!used[r]){used[r]=true;cur.push(r);rec();cur.pop();used[r]=false}})();return out})();
+const nbrs=(p,a)=>{let n=0;for(let b=0;b<N;b++)if(b!==a&&ADJ[p[a]][p[b]])n++;return n};
+// weights per rule type: [easy, medium, hard]
+const W={inRoom:[3,0,0],notInRoom:[.6,1,1.2],tag:[2,1.5,.8],notTag:[1,1.2,1.3],adjRoom:[2,1.5,1],notAdjRoom:[.6,1,1.3],row:[2,1,.4],notRow:[.8,1,1.2],col:[2,1,.4],notCol:[.8,1,1.2],corner:[1,1,.8],notCorner:[.6,1,1],lone:[1,1,1],nbrs:[1,1,1.2],adjCrew:[1.5,1.5,1.4],notAdj:[.8,1.2,1.5],sameRow:[1,1.2,1.2],above:[.8,1.2,1.5],westOf:[.8,1.2,1.5]};
+const TAGTXT={window:['Needs a room with a window.','Stays away from windows.'],exit:['Must be in a room with an exit.','Won’t wait by an exit.'],tight:['Squeezes into a tight space.','Too big for tight spaces.']};
+function candidates(sol,rooms){
+  const C=[],add=(k,o,txt,f,b=-1)=>C.push({k,o,txt,f,b});
+  for(let a=0;a<N;a++){
+    const r=sol[a],R=rooms[r];
+    add('inRoom',a,`Insists on the ${R.n}.`,p=>p[a]===r);
+    for(let x=0;x<9;x++){
+      if(x===r)continue;const X=rooms[x].n;
+      add('notInRoom',a,`Won’t set foot in the ${X}.`,p=>p[a]!==x);
+      if(ADJ[r][x])add('adjRoom',a,`Must be next to the ${X}.`,p=>ADJ[p[a]][x]);
+      else add('notAdjRoom',a,`Won’t be in or next to the ${X}.`,p=>p[a]!==x&&!ADJ[p[a]][x]);
+    }
+    for(const t of ['window','exit','tight']){
+      if(R.t.includes(t))add('tag',a,TAGTXT[t][0],p=>rooms[p[a]].t.includes(t));
+      else add('notTag',a,TAGTXT[t][1],p=>!rooms[p[a]].t.includes(t));
+    }
+    for(let k=0;k<3;k++){
+      if(RW(r)===k)add('row',a,`Works on the ${FLOORS[k]}.`,p=>RW(p[a])===k);else add('notRow',a,`Avoids the ${FLOORS[k]}.`,p=>RW(p[a])!==k);
+      if(CL(r)===k)add('col',a,`Works in the ${WINGS[k]}.`,p=>CL(p[a])===k);else add('notCol',a,`Avoids the ${WINGS[k]}.`,p=>CL(p[a])!==k);
+    }
+    if(CORNER(r))add('corner',a,'Wants a corner room.',p=>CORNER(p[a]));else add('notCorner',a,'Hates corner rooms.',p=>!CORNER(p[a]));
+    const nb=nbrs(sol,a);
+    if(nb===0)add('lone',a,'Lone wolf: no crew in neighboring rooms.',p=>nbrs(p,a)===0);
+    else add('nbrs',a,`Has exactly ${NUM[nb]} crew next door.`,p=>nbrs(p,a)===nb);
+    for(let b=0;b<N;b++){
+      if(b===a)continue;const B=CREW[b].name,rb=sol[b];
+      if(ADJ[r][rb])add('adjCrew',a,`Must be next to ${B}.`,p=>ADJ[p[a]][p[b]],b);
+      else add('notAdj',a,`Can’t stand being next to ${B}.`,p=>!ADJ[p[a]][p[b]],b);
+      if(RW(r)===RW(rb))add('sameRow',a,`Same floor as ${B}.`,p=>RW(p[a])===RW(p[b]),b);
+      if(RW(r)<RW(rb))add('above',a,`On a higher floor than ${B}.`,p=>RW(p[a])<RW(p[b]),b);
+      if(CL(r)<CL(rb))add('westOf',a,`Further west than ${B}.`,p=>CL(p[a])<CL(p[b]),b);
+    }
+  }
+  return C;
+}
+function generate(seed,d){
+  const rng=rngFrom(seed);
+  const sh=a=>{for(let i=a.length-1;i>0;i--){const j=rng()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+  const rooms=sh([ROOMS[0],ROOMS[1],...sh(ROOMS.slice(2)).slice(0,7)]);
+  const target=TARGETS[rng()*TARGETS.length|0];
+  const sol=sh([0,1,2,3,4,5,6,7,8]).slice(0,N);
+  let direct=0;
+  const C=candidates(sol,rooms).filter(c=>W[c.k][d]>0).map(c=>(c.s=Math.pow(rng(),1/W[c.k][d]),c)).sort((x,y)=>y.s-x.s).filter(c=>c.k!=='inRoom'||++direct<=2);
+  let alive=PERMS;const chosen=[];
+  for(const c of C){if(alive.length===1)break;const nx=alive.filter(c.f);if(nx.length<alive.length){chosen.push(c);alive=nx}}
+  sh(chosen);
+  for(let i=chosen.length-1;i>=0;i--){
+    const others=chosen.filter((_,j)=>j!==i);let cnt=0;
+    for(const p of PERMS){if(others.every(c=>c.f(p))&&++cnt>1)break}
+    if(cnt===1)chosen.splice(i,1);
+  }
+  chosen.sort((x,y)=>x.o-y.o);
+  return {rooms,target,sol,rules:chosen};
+}
+
+// Step-by-step solver used for hints
+const UNARY=new Set(['inRoom','notInRoom','tag','notTag','adjRoom','notAdjRoom','row','notRow','col','notCol','corner','notCorner']);
+const pc=m=>{let n=0;while(m){n+=m&1;m>>=1}return n},first=m=>{let r=0;while(!(m>>r&1))r++;return r};
+function solvePath(P){
+  const {rooms,rules}=P,dom=Array(N).fill(511),placed=Array(N).fill(false),steps=[];
+  const nm=m=>{const a=[];for(let r=0;r<9;r++)if(m>>r&1)a.push('the '+rooms[r].n);return a.length<3?a.join(' or '):a.slice(0,-1).join(', ')+' or '+a[a.length-1]};
+  const name=a=>CREW[a].name;
+  const where=a=>pc(dom[a])===1?`is in ${nm(dom[a])}`:pc(dom[a])>4?`could still be in lots of places`:`could be in ${nm(dom[a])}`;
+  const and=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+  const cutTxt=(m,a)=>pc(m)>3?`${pc(m)} rooms for ${name(a)} (striped on the board)`:`${nm(m).replace(/ or /g,' and ')} for ${name(a)}`;
+  const push=o=>steps.push({...o,dom:dom.slice()});
+  const pending=[];
+  for(let a=0;a<N;a++){const rs=rules.filter(x=>x.o===a&&UNARY.has(x.k));if(!rs.length)continue;let m=0;for(let r=0;r<9;r++){const p=[];p[a]=r;if(rs.every(x=>x.f(p)))m|=1<<r}pending.push({a,rs,m})}
+  pending.sort((x,y)=>pc(x.m)-pc(y.m));
+  for(let guard=0;guard<300;guard++){
+    const a1=dom.findIndex((m,a)=>!placed[a]&&pc(m)===1);
+    if(a1>=0){
+      const r=first(dom[a1]);placed[a1]=true;const others=[];
+      for(let b=0;b<N;b++)if(b!==a1&&dom[b]>>r&1){dom[b]&=~(1<<r);others.push(name(b))}
+      push({f:a1,kind:'place',room:r,cut:{},text:`${name(a1)} can only go in the ${rooms[r].n}. Place ${name(a1)} there.${others.length?` That also takes the ${rooms[r].n} away from ${and(others)}.`:''}`});continue}
+    if(placed.every(Boolean))break;
+    if(pending.length){
+      const u=pending.shift(),before=dom[u.a];dom[u.a]&=u.m;
+      push({f:u.a,kind:'unary',cut:{[u.a]:before&~dom[u.a]},text:`Look at ${name(u.a)}: ${u.rs.map(x=>'“'+x.txt+'”').join(' ')} ${pc(dom[u.a])===1?`Only ${nm(dom[u.a])} fits.`:`That leaves ${nm(dom[u.a])}.`}`});continue}
+    const alive=PERMS.filter(p=>p.every((r,a)=>dom[a]>>r&1));
+    let best=null;
+    for(const x of rules){
+      if(UNARY.has(x.k))continue;
+      const who=x.b>=0?[x.o,x.b]:[x.o],sup=Array(N).fill(0);
+      for(const p of alive)if(x.f(p))for(const a of who)sup[a]|=1<<p[a];
+      const cut={};let n=0;for(const a of who){const c=dom[a]&~sup[a];if(c){cut[a]=c;n+=pc(c)}}
+      if(!n)continue;const score=(x.b>=0?100:0)+n;
+      if(!best||score>best.score)best={x,cut,score}}
+    if(best){
+      const {x,cut}=best;
+      const ctx=x.b>=0?` Right now ${name(x.o)} ${where(x.o)}, and ${name(x.b)} ${where(x.b)}.`:' Think about where everyone else can still go.';
+      const el=Object.keys(cut).map(a=>cutTxt(cut[a],+a)).join(', and ');
+      for(const a in cut)dom[a]&=~cut[a];
+      push({f:+Object.keys(cut)[0],kind:'rule',cut,text:`${name(x.o)} says: “${x.txt}”${ctx} That rules out ${el}.`});continue}
+    let found=false;
+    for(let a=0;a<N&&!found;a++){if(placed[a])continue;for(let r=0;r<9;r++){
+      if(!(dom[a]>>r&1))continue;
+      const R=alive.filter(p=>p[a]===r);
+      if(!R.some(p=>rules.every(x=>x.f(p)))){
+        let why;const X=rooms[r].n;
+        if(!R.length)why=`there wouldn’t be enough rooms left for everyone else`;
+        else{const sorted=rules.filter(x=>!UNARY.has(x.k)).sort((x,y)=>(y.o!==a)-(x.o!==a));const br=sorted.find(x=>!R.some(p=>x.f(p)));
+          const q=t=>t.replace(/\.$/,'');
+          if(br)why=br.o===a?`${name(a)}’s own demand “${q(br.txt)}” couldn’t be met`:`${name(br.o)}’s demand “${q(br.txt)}” couldn’t be met`;
+          else{const d2=dom.slice();d2[a]=1<<r;let stuck=-1;
+            for(let it=0;it<12&&stuck<0;it++){const al=PERMS.filter(p=>p.every((rr,c)=>d2[c]>>rr&1));if(!al.length)break;
+              for(const x of rules){const sup=Array(N).fill(0);for(const p of al)if(x.f(p))for(let c=0;c<N;c++)sup[c]|=1<<p[c];for(let c=0;c<N;c++){d2[c]&=sup[c];if(!d2[c]&&stuck<0)stuck=c}}}
+            why=stuck>=0&&stuck!==a?`follow the clues a few moves and ${name(stuck)} ends up with nowhere to go`:`follow the clues a few moves and the crew runs out of rooms`}}
+        dom[a]&=~(1<<r);found=true;
+        push({f:a,kind:'try',cut:{[a]:1<<r},text:`Try imagining ${name(a)} in the ${X}. Then ${why}. So ${name(a)} can’t be in the ${X}.`});break}}}
+    if(!found)break;
+  }
+  push({f:-1,kind:'end',cut:{},text:'That’s the whole plan. Everyone is in position, so press Go!'});
+  return steps;
+}
+
+// Difficulty check: solve each candidate with the hint solver and keep it only if
+// its solving path fits the level. Falls back to the closest candidate.
+const LEVEL=[{maxTry:0,maxRule:2},{maxTry:0,maxRule:5},{minHard:true}];
+function generateLevel(seed,d){
+  let best=null,bestGap=1e9;
+  for(let k=0;k<80;k++){
+    const p=generate(k?seed+'#'+k:seed,d),path=solvePath(p);
+    const tries=path.filter(x=>x.kind==='try').length,links=path.filter(x=>x.kind==='rule').length,L=LEVEL[d];
+    const gap=L.minHard?((tries>=1||links>=6)?0:6-links):Math.max(0,tries-L.maxTry)*3+Math.max(0,links-L.maxRule);
+    // Readability: no crew member gets the same kind of demand 3 times, or more than 4 demands.
+    const per=CREW.map((_,c)=>p.rules.filter(r=>r.o===c));
+    const rep=per.some(a=>{const k={};return a.some(r=>(k[r.k]=(k[r.k]||0)+1)>=3)})?1:0,heavy=per.some(a=>a.length>4)?1:0;
+    const total=gap*4+rep+heavy;
+    if(total<bestGap){bestGap=total;best=p;p.path=path;p.stats={tries,links,rep,heavy}}
+    if(total===0)break;
+  }
+  return best;
+}
+// GEN-END
+if(typeof document==='undefined'){globalThis.HG={generate,PERMS,N}}else{
+const $=s=>document.querySelector(s);
+const DN=['Easy','Medium','Hard'],DOW=[2,0,0,1,1,1,2];
+const now=new Date(),Y=now.getFullYear(),M=now.getMonth(),D=now.getDate();
+const NUMBER=Math.round((Date.UTC(Y,M,D)-Date.UTC(2026,11,14))/864e5)+1;
+const SAY=['Pixel','Tank','Hawk','Wheels','Pip','Velvet'];
+let S;
+
+const ALARM_BASE='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAADpJREFUOI1jYBgFtAWZXI7/M7kc/1OskSSD8CnEJsdEsvNGDaCxAcTENboaRlI0I4Pp3/YzMjAwMAAAj0UVDllkKx8AAAAASUVORK5CYII=',ALARM_RING='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAIRJREFUOI1jYBjygBGb4EIBh4nYxOM/HMgnaACyZgueNwwMDAwMJ76I4DSEEZtmmMYJ70TzGBgYGAqEXk9CNgjZEEZsmpE0wgxigBmEbggLsgtgmmEaYQDJoDxkQxgYGBiYsAUWKWDUAGobAIt/fABdDTwhZXI5/ifF5unf9jMyMDAwAAArWjf1MMyNOgAAAABJRU5ErkJggg==';
+const ROOM_ART={'Lobby':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAoCAYAAAC4h3lxAAAAAXNSR0IArs4c6QAAAj5JREFUWIXtmD1oFEEYhp+YLIq34Y4cyhGMQdEDwRTrEQI2omgncl0Qi4CEw0ZQrCR1sJIUNhKCkEIkndhGEEsRk+IKIQb8O+KqnJjcgsoZYxHuWLjd2ZnZ8ZbDfaphZ3bmfXe+79vZ7ds/enqHHmZP0gLikhpImtRA0qQGkiY1kDQDwHzSIuLQ8zuQGkiaAdUbphZmK2F9i9MzXc8nJQNTC7OVZ/eeC/u7bUIrhJxyibPXz7TbV+9cNq1LGuUQAsiN2Hz/6AHgTBRZfbGmdL8oDFvI7qSWgZZ4QEv86xvXJMbdlwpHLQMmuDA2HNq3XN2QnkfLwOrjV4FtVdZdr+PasYKtNIeWAadcwpko8uD2I5xyidyIjag6haEqNgi9KuRLXH9Cq7Lueu1d8LdV0DLgT1xd8ab4/44SGExiEygZWJyeme/psxCGRfqrUKt9ZXKN5ap8dYrMgcyJncrRc1uRr34dgqrQw6Wi0hxCAy3htTdD/CsTcYncgaZnkS9sd0eNBsIc+PxpEIC620+eLGD2T3xQDqgiNND0LA4d/8aPRpa62w/81lokCJUDm4i+oZMXQx/rn9wWAJbdBGC7ljey6OTcrcgxSzfvSs0VauDS2HsAvroWBwrN9vUn1VF5pV0gNIRq7ywA9u7bNZGRCNHx+mbkmJf5rKJEMaFVaKXR+cHx9G34R4iMeJVxshg5zKmKGq9vGjMSauDU4AYrjWF+/YSMvfv0zx/prBxxhJgwIaxCMhz+Ek/Eh4PxcuIvVUq+qFTn5VAAAAAASUVORK5CYII=','Rooftop':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAoCAYAAAC4h3lxAAAAAXNSR0IArs4c6QAAAfhJREFUWIVj5JK3+s8whAHTQDuAUjDqgYEGox4YaDDqgYEGox4YaMDCwMAwixYGezjopNHCXHQw5GNgyHuABcbobs9AifLSyhk0SVqEgHhMJEE1L5csh7NZGLA4nhIAM2vvziNEOQrZMeIxkQzXCzII2qE5YQbDuth0Bmt3BwYWXI6HiZMaEzD1sEwsHhPJsH/yQZzqHXMjUTzBwMDA4KorhVP97svPUPgE8wA2D5ITY4YBxgyOufZwdlI7/qRy58UXDIwNwD1AbEjDHN/dnpGG7BF0PjoQkOVh+PAY4ghDczWG8ydv4bVHRYIHA2MDLMgOJyfjoju6uz0jDZs5MMczMDAQdDwDNAZgHkFmowOSi9GBKp1wARYi1KAAQukf5sEdB67MQq6Nz284y4CNTSkgKQaIdTw2gJxxkTM0pYCkGEB3ILKHCCUt5IyLnKEpBSQnIWRASn5AzrjEOB45w8LY0eG3GHZfRs3ILDvWTqBZq3HC5Dlk68VWCi1dqcbAwIBakbGE+sRQ6EzcwNrdAc6mVSZmkVHAXW1TA7xcspzBMZe4thA5gEVeXY0iA4gB62LTccohxxIywJYHsAGKMjGxAJcjcQH0Bhsu8PDmLQbGoPi0QTW4S2p/gNHYwmFQeYBUMOS7lKMeGGgw6oGBBqMeGGgw6oGBBgDMxr5c1XzDSwAAAABJRU5ErkJggg==','Air Vents':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAoCAYAAAC4h3lxAAAAAXNSR0IArs4c6QAAAoJJREFUWIXtV9Fq01AY/pIKgzSrDssaTKUXQjtqvRo4EbY3mA/gAxR2t0cQfIHdCb3wFXbpCwg6YSqsFHMj3UxdC2PdsCtutYs3/uHfaZLTpsuSST8oOT9JT77//893zhdFKzx3cIuhxk1gWswSiBuzBOLGLIG4MUsgbijNbdNZ2UgDAHbenKG8WaiJDz17Wq4CQMtu40llCQDwvXkQCaGzXh9m3gAAfPzUGOHS2Nqvcr4qDwgLWqrK/0QTmXkDe/Vv+PB+BwDQsQ/dZ/zGspjGHfswkDxxEvmmdP3+KwpWNtK4uKPt/h44uyOV6R4vZxezyGR0nF/8wVLxEQaXl+59PTPvOZbFNFbUlEveqlsQOVA8N+wvc75Kc9t0eGa/5rK1BS1V7faHI+0DW05W3fK6HRqlSgnwWTb414Fuf1hrbO1f6YQKj7Z4kacW8heUKiXo9+5O9SPifG5xCYucJtaAX1Itu43Oj58AEPrastsj1Q4qoMhX5QHdDJoAAW2eBnxOWQE5X1UkP84EUSOogCLfiTVwE4hcA7QTXSf4nJFrgGDmDeQePgCA0Ffa+2Xv8tPArT8HxvJCNAG9hDzRdfohbiOsuuW7aYTyQmAVioI8AKR1zT0T+OEmcgqlAdGNRuVEeRLiRhH6HODkeyenLvlJHOckce/k1DMJv3MgUAM3VXkv+FlrUQNKzig6PLPyZqEWtWDDJEHCnj8/utIJTw0kgTwChB14DjxeXQMSQJ6Dd+Lty3eAzAsliTyETkDmhYi8+N0b95V2J5GvkjOKDl9Tq+svElN5L7T2vgZrYJAtxstQgs+vvwAyDSQdUi+UZIzlhZIOqRdKMsb6Jk46/isN/AUXpmumIzGM1QAAAABJRU5ErkJggg==','Boiler Room':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAoCAYAAAC4h3lxAAAAAXNSR0IArs4c6QAAAfxJREFUWIXtmT1Lw0AYx/81RUvxJQahIS+ULorawamIYD9BJ8FBcL6v4GfwI5hZcBCc/AQ6uGXSoS4ObUoHKa1toBaKLr2ShObSRs2dkN9SjnuSPr/ePfdCM/ni0Rf+MUu8E/gpqQBvUgHepAK8SQV4k93MS7xz+BHZVXlj2tANda6HnGab2R98TzA+6nvqz3UAgDe3MDL54tFVZNQM1j7fSX9lywrrNzWFNFodK6zN4rCyR+wnGyMpNzN+eTwktC9WDZiaQuTSNkxNIXGe/01ij0AUceXo9HKabQy6Pbh9FwVTC43/M4EgUVPosLJHaK14JQBMRei0oVPI1BSSTSJ5Stio6IbqK3Sn2fYV+rSY+y7xjAYBgMQEWL++bqgk0Ga+xzsCQm5kUcu0FyEFdEPFy+MDum+vzLhGq2MJJ0CTv72/xsmHHikhnADlpnqBs4fLyDjhBJxmG/vHVdytOzitnUMubTPjE11G54VKsIp5eTwkEHEEvIQtpyMpZ42knFUwNbEFWNBNUWiBqP1AyGUUC9xLwLuIaSEugvc8lfhhbhaTE6ZPJHiY8xI8Uwk5hRZBaIF5akEogUG35/ukl3sWGaVc4/4Hx8GuivpzHavyBgbdHnbKO742ALh9FwCwJPuvl0IIYCJhP9nMmGDyEEkgLkLVQBxSAd78e4Fveri3At3/VE0AAAAASUVORK5CYII=','Storage Closet':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAoCAYAAAC4h3lxAAAAAXNSR0IArs4c6QAAAgRJREFUWIXtmE9LAkEcht9dVow2LUIytDAxpO0Q1CWoW3Ts3jcY8NYX6NSxi7dgv0Env0BElw5d6mYRSUohGBJlmpXgdojV2Wld/2zurLHPaUcHfX4z++7MrDAe29Awwoi8BeziFcAbrwDeeAXwxiuAN0I+E9XWUzIA4OKohuW9mMpbyopsukBoX5FujAKsr0Q31lMy4Ocnt5ScI3T75vbR9G6gfUWD/AjA+oowmRa3Q/sK4dmkBkreyRDP+D5ID90M1KtVwC0ZeGqMtQZLVjRSuxZU9polgCqxzMBuvNH3qPwVsqIRXV5WNFOPkciA1QyA8f21Dhzf+9REsMltFgCgV3nwzoAhxHftz2UfOg5g/dPoK+QzUQ1UZW/+kAoAiWCT5Cqi67YV2XSBgPKVwEzL8l6IqyDLVui9NRun5XEV3TKgk6uI3LNgBusrwuTR5HZ6yoDOMLMwyEp8dlgC3JIBeiXuA8N5QOq2iOlZyFVEdT4ybTpiD8Vnx55WttaB6str63pianLIqp2hfaVeAqwsfEEByPldu49ejJ1CBspA2ujbNQM7Kz9/UizJiAeASLgGuhA7t48jGSiWfr6PhN2x0esrA/ros2wuGmfBaSzXgUYo2eq4HS92/JGT+8jwTU24PLgC7J4HeMnrWJ6J1/ZXucp1w1e+Bf7TXsh7L8SDf/Vu9BsXezeIwCSxWwAAAABJRU5ErkJggg==','Gallery':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAoCAYAAAC4h3lxAAAAAXNSR0IArs4c6QAAAn5JREFUWIXtmcFr01Acx79J52pC3UI7UMHRHGamw4OxhY2CDC8exEMPXjwVRHPz5kU8F/+AnVaK4MmrXjx4GUOQDarTi7jSyWAeHGh9hozQjWweXF7T5aULTWPMyAdKktdvku837/3ykpYT86UDxBg+agNBSQJETRIgapIAUZMEiJoRALWoTQThRPRAD5V6VfMSP7//5L/rrZ4AlXpVW1pY9hRX6lVtmCGunU15Xiw/fNi2aq4eAAC1XIA0mcHSwjLUcgHqrIJnj18EOReT3+YerIsFuq3/2vG9r7yzAbCGEABIkxmQLQMAoM4qWFttBnd7DCzzktwAAJDNIm2bm5oAAHz/9DcAs4ht8wBCNz+TEzCTE1zttnnnum3eCbMHomBuagIrrR+e30tyAyutbk/Ih0tmgLWX75nrYfD5p8kcPmSzCElugGtkcFA0eoaRE+YQUssF3Ht6l67feDg/bN++sE3bS2PvK/3YsO9CjsJ1FnQYdPiPSOe627qxDwBId6Zpm9PwUdhDyFG4wzR/62aJ3vdfv3nHnE/GMjx0Yx+d9DoAYGt8tO8x/2kRs0yL65ZLJ/Zs7QIAxoVTzGNGWsQbOu9/VtfdQQGAE/OlRWdD3J6FXAHiBnfnwSP6y5xXYdn4KcJBtEHg24SgTQgAQDH7Px22Xq1SbT8UM6U5jxsmdCJrE4KmYNW8QihmSsvOT1NtP11TsOgVDzsEJ+ZLi5eUC9qX5jd60uu7XXPbh8Vvm3Jq++mOasOCeRt9O2r5OqlfXZjE/p2YBwBJGvO9Q1jaQRk5fSarAYC99ENY2kE4GUMozsQ/wNXL50CIDvm8eKw4LG0QuOyV28m/lFHyBxwK8/J/AaqTAAAAAElFTkSuQmCC','Loading Dock':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAoCAYAAAC4h3lxAAAAAXNSR0IArs4c6QAAAptJREFUWIXtWUFrE0EYfWuyJRuhoQopVMmWHqqI5uBBMWorBFuQeAmCx150wZuH3sSDh5568dTS0ot/oqDgTQoqeBQUrGmEYg4lNCK7JIR6MLOZnZ2d3Z1ZXIR9p935vpl5b97Mt7uJVjRrJ/iPcSptAqrIBKSNTEDayASkjUxA2sgD2E6bBA8TQ8fq5wqh3PLkYmVnzVKd9NWjZ/98MbSiWdta2VmzPjx/wU24cfdO5MGGC4uJiZgYOhYAhLmQp2/MC/O+hMP2YaQJZyozcTkGgt4+YVvJI6C+fEs4cKOxHBhbX9+U4eoDS7ifK2yLRHgEvH39Tji4KJ6EA0FERSJiOUDAc0LVgbCtEiQilgOiPBUHCLF6tWwBgNPrAQBse4BPnaFwO0k5QEA7IesAS6jV+unGSobuy2dFSDnAy5dxgCVPVp5HnAYtQskBUC4kVYXiQskBuo/sGSAPLAD4+M0BAPzo9sdxQPiGoOwARi7IOBDlXScMyg6QfgdfvuLawqISGVKFaHQ7R748ujIl5kBz6aFUX3fuatkih5iGwRxo2x547hNzQAVk5QuTk75Yt3OEqemzwKjEshUqsSqk6gCv/huGDsPQ4fR6XHFIsgolAZo4RtuF3UIspB1g34dUHSAwDN0lTl8HQSuatS0A+PzywAKA609Ou8H3m78Rp+3SU1OqLNarZYtUG97qk4N7bA9QMnR+FWpu3AQAnLsyHri5AU/b3GwFq7t/r2/fH+eRNmBPhr+LuKsP8qvExfnzkb6H91tt7LfagfF7SzWp72q61hPiBGzZZKE9eLx6IiIlwtxshdu++2Yv1la6Op2LLPz7L+99nhCREUH6sEKmisGE7FyJQ+o49txkLO3M5Ub2D02ayASkjUxA2vgDs6AoVc8MFz8AAAAASUVORK5CYII=','Security Office':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAoCAYAAAC4h3lxAAAAAXNSR0IArs4c6QAAAiBJREFUWIXtmb9rE2EYxz9JL3i9GGqDpPizwaGDupQOhXYQdwdXp4CU21xdOgfB1cmQpf+B/4EIgnQonSyYQCmxaTVImnA2qblEXXyP+/GejZbLe4H7TJfnnhyf7/vekztIylhc+8UUk1YtcFGSAKpJAqgmCaCaJIBqNKCiWmIccj++mbL6VO3Ay7PrgZrmL5SqZWlSgK2NTSW7JVb/uX4UOOcJUKqWzbev3oVeqFQtm6pChCG9hZYfr/Dw2QPn+OmLJ5P28mBduhq6aIFbCODKrct0Pn8HYHl1id3tWoR6/4cIJQ0g5IHYyIftwlT9CsmQ7sDumx3pcRwJHWIxuO6BjiPyAK7BdQ90HJEGcA9unOUJm4EomDdmQp/wACe9UeVf+gQTHeKFm9cCtTvF23x4v828MWPeLWTYa9nSPoCvh8dOn8ATYGtjsxLFu9B6UTf3WjYAraFBQes58vsHDQBOrVPqNpDJesLtHzQ833H6ZAEuIvk36s2OR8wvL+O884KJzYCgoPXQmzWOmjW4seTUs7ksOc2mPQzKi9V39wlSxuLa6yiF14u6+aXdoz3MSM/r935y9jFN/o/UuH2CSHdAyAPkNZu52aBc99MIQxs5n8P6aKTp+uSJ8l3ILQ/IpXz1udlMaJ8Mqz+IJsC48n66/eAKy7D6A6z+ACY1xOOKndcrpN1EEqDe7ERxWSmp/P1HyR8cKkkCqCYJoJqpD/AbBwjJfOUsV0sAAAAASUVORK5CYII=','Server Room':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAoCAYAAAC4h3lxAAAAAXNSR0IArs4c6QAAA1RJREFUWIXtWc1OGlEU/lDEiINYWjL8DNEQooGwwgbRdNG02/YVupymfQN9APsIjbPkDbrqSlc2iqmkC2tjY0wTYISAPzgMaovShcz0DjIDzowdTfiSm9ybuT/f4XznnDuDzTkx38QDxoDVBIyib4DV6BtgNfoGWI2+AVbDDoADgFDAw5IPgoxPc+HG5g5nJpFUMsZ2m1PIF+V+jj/i0DIAAFA7qSom77aNSUzHp/Uz1cDu9u6t18gG0Iwf3jc8MssDwK+a2dx6giiI2hMmKcy+vUI5HcDxzzygFQOPUyOmE9QLLS6yB0r5AyAdQHgEQBRAFXBHAbFWB3qICTOQmEvIfUnvo5RT5gIA5bSKATTjx/6PPdXNSzm+40FmIruexZN3w6h8vNCcF45G5L5CQvdJNmqY/eBUjO3kwF0Nyq4i8b9klJhLAN+AwdC1fGonVdCMXzGnnG7JvQV7Khlj11ZWATBKCU1SN7KRJKPEXAINocg+e/nClHrQEIosEEN2PXvj2enzHCqfhxRcwtEIyltfWbvLxw2srazC7vL1TKIRmQIA2F0+7tpwY0glY6x0vrQ3CbV4sLt8XEMosoosJAVHKX8AHDYB16i8gBp3AwCCXsowaTUkvRQKFwGgvbAeNkETgauQkGQJPfVUMwtJRaaU4+Us1JKQIdItBQCtLKQGkptCQmi547YHN4Qia4b+pR9Qzzq0FzJSQjTjV7gKhIyg0+guZFg61EE+HaCQkNRpL2Sd5BRfbCKzUL+zdDr5/gSZhXrXeeFopPtdqBP2Pv37BqbH7WqQrtKZhfqti+ng0HjoNQBcnokzjmEHtFqjbIOH9mJsjAJfOeNSyRibL5S3jJBvCEWWr5xxTNA7c2WzoZ77rcnBMeyAeFrD+Z/mFkgP0IwfoiDiy9I+REFUbeSdaGNzR1cAkuTJWCrleM3zpWdkddb1SlnIF02VkJG9bM6J+WUAeOQc7HkTatyNHH/EpZIxw6lU8kIo4GG7ZR8Sx/VLDp0kJLX4YlPVlSDqgBkSkvZQO6+di2EJ4W7qgCrI7HdjrdQp5Q8wStx9tpegGLejPQCN4NoDHtXzzr8ruZCFzOaJv9L9B0eN3wEViOldbsoehgy4D3jwX+b6BliNvgFW4y/RBMo1qcNprwAAAABJRU5ErkJggg==','Vault':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAoCAYAAAC4h3lxAAAAAXNSR0IArs4c6QAAApJJREFUWIXtmb9q21AUxj/XnoRAsinUYNMMafBiOvQPTkL2ZujcB+igzn2cZMgL5AXqqUuhDoQOrYaK0sVIIEOwJTCeEtyhOTdHV1d/0nClGvyBwZaOrO937rn3HssNY+dwjQ3Wo7oNPFRbgLq1BahbW4C6tQWoWy0Ap3WbeIhadd68bTQd1fHF6qZ0UisH4KYPjkYAgB/uTykqFjFFMJUCtI2mQ6Zxa3wZxYkY07Zg2hY7Ejt5EJUAUNYPjkYp0wQ0jyIAgOd64twdzN8RUYFoB+BZJ/PyKHANhgPx3nM9aUTSo6EdgLIOQJhP1zzQ63cR+CECPxTHTNvCMooFgGlbWKzmieu07gNto+mozPf63VLX9/pdAcG/k8doBaBSkTMf+GEhBI0IbsuKIJITXCMAZT+rbPIguHmK5RB8FLQAyMtlllQQsnmVTNsSEFpLKG/SkjhEnvnAD1PzAVVvZHl1/7R1gen1KDdGBVcpQFZ2e/0uptej3JgsaS0h07bw9ctFblZ52RRNbL4nkLQALFY3p0XGkVHzZZbYZRSLtkLbCNANTNuC53r3Wm1UENRWQOqJtJYQGZchyiyVHIKXjrwKaQXgmeIQZSdq4Iepuq+8mfNcT3SYgfxZ2m1JlHleNlBkHwAaxs7hiVYCtvUPhgORVRJvn+Vzctmofg9UAkBqG00nzzAUzRpfcVTKBHDPXzuzyRjfv6kv/Pi5809PM3gjJpslcaii38SNzvBt6g+Oy7NdzCZj8dmfqv8D+fBpr6xvbUpM4jvju4mg+VWjal+lJZZRnvXZZAx/usaT/Td1eiulzH3g5btjAfT8BdB5vE69To5/VelVKVFCr97/BvBMnLjcTwb+r2WknMSbpI1/Ov0HPxpxMe5WEtcAAAAASUVORK5CYII=','Elevator Shaft':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAoCAYAAAC4h3lxAAAAAXNSR0IArs4c6QAAAjxJREFUWIXtmMtKw0AUhn/TomKsliKIWi1I8VJEoQtvDyEufYKCO1/Ad3An+ATuFMGVuPaycFXUShGlpZKNpDYREYquEk8mNplpEhMhH5TmJJOT/8ycMzNJz0Bu/Qv/GClsAV6JAwibOICwiQMImziAsOl5Opr4WtmWAQBX+zoKO7kD2mB1uVBS1TcAwP1D/eB3N53pbX+UPhP9wvfNzWRLAJBOD+Hy+ta8/3bvuUT1StTgdRo0Ts9h9UrUMC5269wPePxTvUkR8exDdO3dta1Sa2ByPGMTpdQaGJ0ct9jT83lXf6xeCb8My1+h1BrmTwSqNxmWeAC2EeDBcw1EAapX+s/iEdeAR/yogSTYYenzJqqdzwAAEtVX2zn2fLd4Xgc60c5nTIH02A/RBoHWgKjQyNYA7X10SCtEeR1IVF9teR9UGvm6DlDRQcHqTYIZlsLOSNfOac/z9Lho7hsEWgMiqRLZGgiaeC/Ei5EWndIjUuuApjYttt7SUVwrmvbNxQ3k1M8oG8eD6WEg7L2QpjYxmh0zbaX+YhFOA9Fb9o4yguDFcS/Un7K/v7qJpyj1F8wuzGIqlwUAy//Z6TkAYHNrAwBwfHhi+qAzEgvVdLX3bNFrWweKu+Liae8DQKVcQaVcsbXXW7op3gjk+PAEckqGpjYhDw5wPdfXGmDFO7V7vKuavc5eo2nnhHsNCC7Ei0sF6wnWdmpLOOMMAH6/Dxh5/Ve47oVEagAcM4imNrlmGXYycKLrb6NRgNX7Df69hQxwhQAHAAAAAElFTkSuQmCC','Kitchen':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAoCAYAAAC4h3lxAAAAAXNSR0IArs4c6QAAAjxJREFUWIXtlz9LAzEYxt/aDHI99dpF0daKSFE3EVS6iEsHJxcFJ0HkNj+Bs/gBnBQXV12cXcRNBamgqIiI2lotQo322k10kIRcr3fNeemlhf6WS9P8eZ4k73u5gBJP/kAT0yZbgFdaBmTTMiCblgHZtAzIBgHAtkwBC/Mp/fkpy9X25OzaohWRwtLOum7XcXdlra4mI5pWs00B46r1ASWe3FraWdePNo9tO8+sTtfFxGwqqatdKhifBlf7AsaWXTDFwNjcOMysTtPy8saiUMEsRLwbIpoGUxOjppNiMqDFVMCZv9UYm0xA+vROiFgneFffDpMBIh4A6ir+P6sPTBywu4CcOtQLIp43+zhhMpA+OK9aFs3e/qGwhGAJYhK4bEA3MmYDTOCyAd3ImAywgdsM4qFR7kJhJaiHlaDlJmBXzyIliFnCSlD/KH9v85YrCSjx5Bb4dBdamE85rmYlPGmWGvCL4UTUlYlaILcD3t5lPe+GpnV6HYKCHm7uoTvWC/lMzvQk5DM5Wh4cGRI2sSgQEVv5JFT+FsVL9k3IOMjAn9yNQ6oiZFJCJlfwfBxpGlW1LlrpxpRsqAH2rIc6Qr6KGE5E9cGBfihgDBh/QT77Sv+zy/8EasAv0TwZqJZoFinfA4RYb0QHACgZZbi8urXU8+DaQHsH/+BO9EV7RAzjzkDJKAuZFOMvIeMAAKBSscTdmM1UXnl8FbMYqNqLyi7fi9iBixsxLzACei9aK9+LYlbHDxrig8YLTW/gFxlrxKZBwkMpAAAAAElFTkSuQmCC'};
+const ART={"Pixel":{"h":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAA/0lEQVR4XmNgoBJgRDdn/53//4kx21GFEUUvCgdmiN/UNrxmbcquAssjGwY3CNkQaQMBhnInEbDiVVdfoRh6/yUTw9MLHzAMAxuEzRB0A5ABNsOYYIYkJjbCXYLPEBBQFP8HVoscBEwgCZAhMAUwQ84lTMYIJ2QxkGHIAGwQNQDYIKa3nzHMMlqQS5QYDIANmrupB8WwCVsEcToSlxwTclq43voWbECBz3ucYQSSwwZYYIKv3YUYRHe+Y7jeysCgWS0M9hp6gCN7F5QEkAFGOgIZ9k+YF2wYLoAtHWFN2TDDQADdQLwpGwaQUzjIMBAAeRkd4M1r6IYRAui5f/ABAL9xiYWcHn4qAAAAAElFTkSuQmCC","u":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAA+0lEQVR4XmNgoBJgRDdn/53//4kx21GFEUUvCgdmiN/UNrxmbcquAssjGwY3CNkQaQMBhnInEbDiVVdfoRh6/yUTw9MLHzAMAxuEzRB0A5ABNsOYYIYkJjbCXYLPEBBQFP8HVoscBEwgCZAhMAUwQ84lTMYIJ2QxkGHIAGwQNQDYIKa3nzHMMlqQS5QYDIANmrupB6thpAAWUFqABfj11rcMmtXCcP3o4YTNlTDAAmO8dhdiEN35juF6KwPYMJAh6BqRxUBJABlgpCOQYf+EeVFchg6wpSOsKRtmGAggexUE8KZsGEBO4SDDQADkZXSAN6+hG0YIoOf+wQcA73eJFhTy6UMAAAAASUVORK5CYII="},"Tank":{"h":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABZ0lEQVR4XmNkQAL77/z/j8wnBBxVGBlhauAMmCHqq7UYjp/6RcgMBqHuO2A1MMOYQBxSDQGBg7FKYBqmlxHdEEszNhTX4HPd5Rf/GOwX3wOrBxsE8w7IkFmbfhD0FgzoSjDBDWPBpkvbGtVV6ODqUUgYglwEMgwEICQUgFwDMkRGjpEhZ8l/MI2MYWLIFoEMQzEIJgDSSAhgUwP2GnK4dJ+1A5uzoeoQg6TsZxQzN1TxwuX1GHajyKGEEcjJ7nKH4AqeP+bFcFypMUT+iSgbPKzgXoNFIbKTA9ogfkcGyGKm1l/AUjC9LKCUCUoCoNAHeQXmig1VTBiGgcSQASzGQGbAvQYO7EUcDMZxqIZhAyALzy7igKQhqAK4FSAngiRACmCBDKKRMQigGAJN1SCAkWlBeQjkZOO4H2BDkQFMDDlrwDItSqKB5TuYYdgANkNQXAQDyIZhAzDvIJdFWA0CAUIFHLohIAAAiPq4ItpMQz4AAAAASUVORK5CYII=","u":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABaUlEQVR4XmNkQAL77/z/j8wnBBxVGBlhauAMmCHqq7UYjp/6RcgMBqHuO2A1MMOYQBxSDQGBg7FKYBqmlxHdEEszNhTX4HPd5Rf/GOwX3wOrBxsE8w7IkFmbfhD0FgzoSjDBDWPBpkvbGtVV6ODqUUgYglwEMgwEICQUgFwDMkRGjpEhZ8l/MI2MYWLIFoEMQzEIJgDSSAhgUwP2GnK4dJ+1A5uzoeoQg6TsZxQzN1TxwuX1GHajyKGEEcjJ7nKH4AqeP+bFcFypMUT+iSgbPKxAAGwQKApB6QLdyQFtEP/DwIYqRJCaWn9huHqUDR79LKCUCUoCoNAHeQXmCpAhyBpBAF0MFmMgM+BWgAL77CIOeLigGwIJN4hykIUgtbAIQok1kPfQDQNpQMbohsBSNQhgZFpQWIGcbBz3A2wrMoCJIWcNWKZFSTSwfAczDBvAZgiKi2AA2TBsAOYd5LIIq0EgQKiAQzcEBADHr7u2OpUB3gAAAABJRU5ErkJggg=="},"Hawk":{"h":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABNElEQVR4XmNgoBJgRDdn/53//4kx21GFEUUvCgdmSGZRI16zpvfVg+WRDYMbhGwIn6okWKGxhxrcwA+PvzDcvfoMzP90+zmGYWCDYIYkJiJcImYGMezVqedgGp0PAvPnI1zGiGyIZ509Q6QgN8Py918ZtjcdxOo9dDUww5hAqmEugRkCAxyCDCgYBNDVwPSyIGuKK9yGYggsrODg9nMMNT/eQ2ThXoPFFEyzsrYUVq8hBzgIwGKQCTkKkQ3ZV1WMYRBIDGYBsmtBZoDDCBkgRzkuADIM3cXwMEIGDec+MjC09TIIyPKgiDu19YLlGoz4MezAcBEIgBSCvAFKhMgYJIbNEBDA6iIQANmOHk4gMRiABToMoKRsUMyBAhFXjCEbgp5NsOY1YgB6xsWa+4kF6EUJVQAAqWeVQiotPhwAAAAASUVORK5CYII=","u":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABNElEQVR4XmNgoBJgRDdn/53//4kx21GFEUUvCgdmSGZRI16zpvfVg+WRDYMbhGwIn6okWKGxhxrcwA+PvzDcvfoMzP90+zmGYWCDYIYkJiJcImYGMezVqedgGp0PAvPnI1zGiGyIZ509Q6QgN8Py918ZtjcdxOo9dDUww5hAqmEugRkCAxyCDCgYBNDVwPSyIGuKK9yGYggsrODg9nMMNT/eQ2ThXoPFFEyzsrYUVq8hBzgIwGKQCTkKkQ3ZV1WMYRBIDGYBsmtBZoDDCBkgRzkuADIM3cXwMEIGDec+MjC09TIIyPKgiDu19YLlGoz4MezAbhBUISgRogNshoAAVoNgAD2cQC6CAVigwwBKygbFHCgQQf4HGYKsEQRgYiBD0LMJ1rxGDEDPuFhzP7EAvSihCgAAm6+ORCFhsuUAAAAASUVORK5CYII="},"Wheels":{"h":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABLklEQVR4Xo2UsQ4BQRCG90REoRIKp5IoKPRaPIBn0KpU14r2Km/gGTwAWq0oKCQqFESlEM3Jv2fW7N6u83e7N/vt/LNz4wmm1SGK+PqXOnXP49/VgiCTfiOVNZ7vZQyHZfkpQAanSioIcQQjSZDLUndbUoHL1i1xAT8nrWHDzIZDSBw2q17UPrLTrHHZMuCiEhBQgUBFVs2jn1ojaFc7a3EKZEJGxatYP741Iq1f8UPjQsCo6AlrAEA2CNTOxa1GQGqDjM0HIEFeTx2y7ZE0kMuOTZQZyflq4dMX7cJNVMKejL0ECxE+3A/hBMGGPDjcfC6N7eICmzTQ9F5W9nDArAmH8GJDqrOxoBZIqxUg/Onx81r/fvSIWUzeRyZEZUT6d5TYxog2nCDXJDBlDrY3kOKO38M0ae0AAAAASUVORK5CYII=","u":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABNklEQVR4XmNkQAL77/z/j8zHBxxVGBmR5eEcmCGN/hoEzarfeAOsBtkwFmRdIEMSn0oSNAikDmYYDIANwuUlp8sicIX7dN9gWICsD+w1kAC6a5ANgQFkw+ZLP4eLg1yH4jVkgM0FyAAWBDAD4QaBTAW5SvO+FMEwAoHris9Q1MENQjekQOg1w4kviDCCgRO/IBENshBkGCzQMbwGMgAEsBkCAhZskKQGMxCWDJiw+QNkSBkHqtNBAJsYDKAYhMs72ADMZTCAM9a6fkgxWPC8YZDscgarfV62l6HrC+6IwGkQCNj9+cXAULQdbmsXVrdBAIpBE96Jwr0HCg+Qq5ABshhyYIMAPGWDOLAkQCisQIYgRz0o82LN/aA0gh6YMIDNELiLYIDYogRbMYJSOIEArpIAHaAXbAAGpYzf+epqDgAAAABJRU5ErkJggg=="},"Pip":{"h":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABMUlEQVR4Xq2Tr2tCYRSGX4dw4bb1gQ6GlgWLsOaW1heWFmXZYFMMcm0Ly2azyTIWNtvAYljZEKbg3zAwOd57PR/n+zFvuU883znPPedwLlAQJdfzttrv89w3FyWvrhwq+nivYr0BtpsI3cEXnoZ1nFV2qFaAq+t18Du5HVFCmYvblSWSsVh8DBFrmRFpCcc4hoxMRJaKXEn/sZkmTV4Wlu/hNosn44UnO5FMWSglFCx/5l5TjPGNOexar8CIiHRC2vennkjHdC6xRKFxQrgjE+uOsnFi3C1HQNLDZe3X8nQSpG/TRu8gi8x78CCZ+NyP0kINY/xACE/ELj6/Y3SSXVaoYOw/LNHsNT4scW5kIXgGPAGNWTavlYfGhMZ5y9uPIBJ9lKTYyxYK+ddcWR7u3/8HgdyVujl6+egAAAAASUVORK5CYII=","u":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABL0lEQVR4Xq2TIU8DQRBGvyMkl5zDk7RNGjCIGhIcoPCIqkqCrsC1qWiuDoFGo1GYpgJwJDUVGJomtEl/Q5Oqkm+P2ezObnrmnpydeTuzmQUqItGe98VuV+a+biZB3WGs6OujjuUKWK9SPAx+8Dg8xXFti3oNuLhaRu8p7YgSyjS6K08kY7F4HyJ2ZVbkSjjGPmRkIjIj0pL+/blJehlPPV/npojnz9NAdiCZ8qCUUDD7/QyaYoxnzGHX7hNYEZFOyF37KBC5MTeXeKLYODH0yMTbo2KcDLezEZD3cHay8TzdHObstdX7l6X2PLqQTIyN18239kwTiNjF9zzDUz81hS6xmOC90dskQ6txaWRaQiTGNeAXcrEibisXjTsishiU6D0i1W62UMlf07Iy9O//A+VQltAw7umXAAAAAElFTkSuQmCC"},"Velvet":{"h":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABMElEQVR4XpWUOwrCQBCGE7G2FOwFDyBWFj5qsbOwFk+gpaWlnkCsLezE2kdhJTlA0MoiAe30AMq/+C+T3U3EHwLJ7O43j8ys7321v77ffIdaZd+X37+kNhMy6I7V/uVm9uuc5ciXkMmw700XqwSEUDqRjmTUCoRNgLhEsFyHjQ4IsyIyFV5jr1IuWXYTliMRHsy0soQIZbp5s0amLrdIPVCnXXWywdA16rWaKgWkAvGwSwRi73p/UNnk0iI4necWg7btLrDWFAhEkP8Vo4F0sSGmBdVrI4srbTIq/DArNSorNZfy0ngMQq9RrahCw7sJkxFFj1eCZ81asVDSsDQBcn/Gie7WE24OLoHsatQPEQPAHwTpEZFe5VXCrmV/sevlzZAYWlf4LmAagMq8vP657D6flLtyeJbm3wAAAABJRU5ErkJggg==","u":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAABMElEQVR4XpWUvQ4BQRSFd0WtlOglHmCjUvipRadQiyegVCp5AlErdKL2U6jEA4itFCR0PAA5E2dy52dXnERi785899y7dyYMvtrE7zf/Q/ViGMrnX1KLCem2Bmr9bDn+tc9JFErIsNcJRtO5ASGUSWQi6VqBsAgQnwiW7xFjAsIcR7ZO8S0oFQtO3IZlSEQGu6w0waEsN2v3yNb5clU/qNmIvGwwdI/a9ZoqAaVA3OwTgVi72GxVNZkkB/vDxGEwtlofnXcKBCLI/4puIN1siGVBlXLf4cqYdIUPlk1zYZfng1MGaHc8BdWopBoNiL1Rxq6Pl+HBOWv5XEHDkgTI/XkzplufcPvgEsipRv/gGAB+IEgfEZlVXiWcWs4Xp17eDMah9dn3AZMAVOrl9c9l9wGeX7xXAKvD5gAAAABJRU5ErkJggg=="}};
+function sprite(c,m='h'){const n=CREW[c].name;return `<img class="px${m==='c'?' hop':''}" src="${ART[n][m==='u'?'u':'h']}" alt="" width="18" height="18" draggable="false">`}
+const moodOf=c=>S.done==='win'?'c':S.done==='lose'?'u':S.bad.has(c)?'u':'h';
+const tok=c=>`<button class="tok${S.sel===c?' sel':''}${S.just===c?' just':''}" draggable="true" data-c="${c}" aria-label="${CREW[c].name} the ${CREW[c].role}">${sprite(c,moodOf(c))}<span>${CREW[c].name}</span></button>`;
+
+function start(mode,d,seed){
+  $('#target').textContent='Casing the joint…';
+  setTimeout(()=>{
+    const puz=generateLevel(seed,d);
+    S={mode,d,puz,place:Array(N).fill(-1),sel:null,alarms:0,log:[],bad:new Set(),done:null,path:puz.path||null,hint:null,seen:0,msg:'',just:null};
+    $('#num').textContent=mode==='daily'?`Heist #${NUMBER} · ${now.toLocaleDateString(undefined,{month:'short',day:'numeric'})}`:'Practice heist';
+    $('#diff').textContent=DN[d];$('#target').textContent=puz.target;
+    $('#daily').hidden=mode==='daily';
+    draw();
+  },30);
+}
+function draw(){
+  const st=S.hint!==null?S.path[S.hint]:null,F=st?st.f:-1;
+  const P=S.puz,cells=['<span></span>',...['West wing','Center wing','East wing'].map(w=>`<span class="wl">${w}</span>`)];
+  for(let row=0;row<3;row++){
+    cells.push(`<span class="fl">${['Top floor','Middle floor','Ground floor'][row]}</span>`);
+    for(let col=0;col<3;col++){
+      const r=row*3+col,R=P.rooms[r],c=S.place.indexOf(r);
+      const hc=F<0?'':st.kind==='place'?(r===st.room?' pin':''):((st.dom[F]>>r&1?' maybe':'')+((st.cut[F]||0)>>r&1?' nope':''));
+      const art=ROOM_ART[R.n];
+      cells.push(`<div class="room${art?' art':''}${c>=0&&S.bad.has(c)?' bad':''}${hc}" data-r="${r}"${art?` style="--art:url(${art})"`:''}><div class="rn">${R.n}</div><div class="tags">${R.t.map(t=>`<span class="tag">${t[0].toUpperCase()+t.slice(1)}</span>`).join('')}</div><div class="slot">${c>=0?tok(c):''}</div></div>`);
+    }
+  }
+  $('#board').innerHTML=cells.join('');
+  $('#board').classList.toggle('picking',S.sel!==null);
+  $('#tray').innerHTML=CREW.map((_,c)=>S.place[c]<0?tok(c):'').join('');
+  $('#cards').innerHTML=CREW.map((k,c)=>{const rs=P.rules.filter(x=>x.o===c),r=S.place[c];const where=S.sel===c?'Picked up. Tap a room on the map.':r>=0?`In the ${P.rooms[r].n}`:'Not placed yet. Tap to place.';return `<div class="card${S.bad.has(c)?' bad':''}${c===F?' focus':''}${S.sel===c?' sel':''}" data-c="${c}"><button class="pick" data-c="${c}" aria-label="Pick up ${k.name}" ${S.done?'disabled':''}>${sprite(c,moodOf(c))}</button><div><b>${k.name}</b> <span class="mute">· ${k.role}</span><div class="where">${S.done?'':where}</div><ul>${rs.length?rs.map(x=>`<li>${x.txt}</li>`).join(''):'<li class="mute">No demands. A true professional.</li>'}</ul></div></div>`}).join('');
+  document.querySelectorAll('.al').forEach((el,i)=>{const src=i<S.alarms?ALARM_RING:ALARM_BASE;if(el.getAttribute('src')!==src)el.setAttribute('src',src)});
+  $('.alarms').setAttribute('aria-label',`Alarms tripped: ${S.alarms} of 3`);
+  $('#go').disabled=!!S.done||S.place.some(r=>r<0);
+  $('#log').innerHTML=S.log.join('<br>');
+  const placed=S.place.filter(r=>r>=0).length;
+  $('#tip').hidden=placed>0||!!S.done;
+  const st2=$('#status');
+  if(S.done)st2.textContent=S.msg;
+  else if(S.sel!==null){st2.innerHTML=`Placing <b>${CREW[S.sel].name}</b>. Tap a room${S.place[S.sel]>=0?' (or the tray to take them off)':''}. <button class="x" id="cancel">Cancel</button>`}
+  else st2.textContent=S.msg||(placed<N?`${placed} of ${N} crew placed.`:'Everyone’s in position. Press Go!');
+  if(S.just!==null)setTimeout(()=>{S.just=null},300);
+  $('#hint').disabled=!!S.done;
+  $('#hp').hidden=S.hint===null;
+  if(st){
+    $('#hn').textContent=`Hint ${S.hint+1} of ${S.path.length}`;
+    $('#ht').textContent=st.text;
+    $('#hl').textContent=F<0?'':st.kind==='place'?`Gold box: where ${CREW[F].name} goes.`:`Gold dashes: where ${CREW[F].name} can still go.${Object.keys(st.cut).length&&st.cut[F]?' Stripes: just ruled out.':''}`;
+    $('#hprev').disabled=S.hint===0;$('#hnext').disabled=S.hint===S.path.length-1;
+  }
+}
+function move(c,r){
+  if(r>=0){const o=S.place.indexOf(r);if(o>=0&&o!==c)S.place[o]=S.place[c]}
+  S.place[c]=r;S.bad=new Set();S.msg='';S.just=r>=0?c:null;if(r>=0)buzz(8);
+}
+const buzz=pat=>{try{navigator.vibrate&&navigator.vibrate(pat)}catch(e){}};
+function go(){
+  if(S.done||S.place.some(r=>r<0))return;
+  // Any arrangement that meets every demand wins. Otherwise flag whoever is out of place
+  // compared with the valid answer closest to this placement.
+  const bad=new Set();
+  if(!S.puz.rules.every(x=>x.f(S.place))){
+    if(!S.sols)S.sols=PERMS.filter(q=>S.puz.rules.every(x=>x.f(q)));
+    let best=null,bn=99;for(const q of S.sols){let m=0;for(let c=0;c<N;c++)if(q[c]!==S.place[c])m++;if(m<bn){bn=m;best=q}}
+    S.place.forEach((r,c)=>{if(!best||r!==best[c])bad.add(c)});
+    if(!bad.size)bad.add(...S.puz.rules.filter(x=>!x.f(S.place)).map(x=>x.o));
+  }
+  S.log.push(CREW.map((_,i)=>bad.has(i)?'🟥':'🟩').join(''));S.sel=null;S.hint=null;
+  if(!bad.size){S.done='win';S.msg='Clean getaway!';buzz([20,40,20,40,80])}
+  else{
+    S.alarms++;S.bad=bad;
+    if(S.alarms>=3){S.done='lose';S.bad=new Set();S.place=S.puz.sol.slice();S.msg='Busted. Here’s how the job should have gone.';buzz([60,60,60])}
+    else{buzz([30,50,30]);S.msg=`${bad.size===1?'One crew member is':NUM[bad.size][0].toUpperCase()+NUM[bad.size].slice(1)+' crew members are'} in the wrong room. The alarm is ringing! ${3-S.alarms} ${3-S.alarms===1?'alarm':'alarms'} left.`;}
+  }
+  draw();
+  if(bad.size){const el=document.querySelectorAll('.al')[S.alarms-1];if(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}}
+  if(S.done)setTimeout(showEnd,600);
+}
+function shareText(){
+  const head=S.mode==='daily'?`Heistle #${NUMBER} · ${DN[S.d]}`:`Heistle practice · ${DN[S.d]}`;
+  const tail=S.done==='win'?`Clean getaway in ${S.log.length} 💰`:'Busted 🚨';
+  return [head,S.puz.target,...S.log,tail+(S.seen?` · 💡 ${S.seen} ${S.seen===1?'hint':'hints'}`:'')].join('\n');
+}
+function showEnd(){
+  const win=S.done==='win';
+  $('#mbox').classList.toggle('lost',!win);
+  $('#mt').textContent=win?'Clean getaway!':'Busted!';
+  $('#mm').textContent=win?`The crew slipped out with the loot on attempt ${S.log.length}.`:'Three alarms and the guards came running. The correct plan is on the board.';
+  $('#mcrew').innerHTML=CREW.map((_,c)=>`<span style="width:54px;height:54px;display:inline-block">${sprite(c,win?'c':'u').replace('class="px','style="width:54px;height:54px" class="px')}</span>`).join('');
+  $('#share').textContent=shareText();$('#cmsg').textContent='';
+  $('#modal').classList.add('open');$('#copy').focus();
+}
+
+document.addEventListener('click',e=>{
+  if(!S||S.done||Date.now()<noClickUntil)return;
+  if(e.target.closest('#cancel')){S.sel=null;draw();return}
+  const card=e.target.closest('.card[data-c]');
+  if(card){const c=+card.dataset.c;S.sel=S.sel===c?null:c;draw();
+    if(S.sel!==null){const b=$('#board').getBoundingClientRect();if(b.top<0&&getComputedStyle($('#board')).position!=='sticky'||b.bottom>innerHeight)$('#board').scrollIntoView({block:'start',behavior:'smooth'})}
+    return}
+  const t=e.target.closest('.tok'),room=e.target.closest('.room'),tray=e.target.closest('.tray');
+  if(t&&!(S.sel!==null&&room&&+t.dataset.c!==S.sel)){const c=+t.dataset.c;S.sel=S.sel===c?null:c;draw();return}
+  if(S.sel===null)return;
+  if(room){move(S.sel,+room.dataset.r);S.sel=null;draw()}
+  else if(tray){move(S.sel,-1);S.sel=null;draw()}
+});
+document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('.tok');if(!t||!S||S.done)return;e.dataTransfer.setData('text/plain',t.dataset.c);e.dataTransfer.effectAllowed='move'});
+document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('.room,.tray');if(z){e.preventDefault();document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));if(z.classList.contains('room'))z.classList.add('over')}});
+document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('.room,.tray');if(!z||!S||S.done)return;e.preventDefault();const c=+e.dataTransfer.getData('text/plain');if(isNaN(c))return;move(c,z.classList.contains('room')?+z.dataset.r:-1);S.sel=null;draw()});
+let noClickUntil=0,drag=null;
+document.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'||!S||S.done)return;const t=e.target.closest('.tok');if(!t)return;
+  drag={c:+t.dataset.c,x:e.clientX,y:e.clientY,on:false,ghost:null,el:t};
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<10)return;
+    drag.on=true;drag.ghost=document.createElement('div');drag.ghost.className='ghost';drag.ghost.innerHTML=sprite(drag.c,moodOf(drag.c));document.body.appendChild(drag.ghost);drag.el.style.opacity='.35'}
+  drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+  const z=document.elementFromPoint(e.clientX,e.clientY);
+  document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));
+  const room=z&&z.closest('.room');if(room)room.classList.add('over');
+});
+const endDrag=e=>{
+  if(!drag)return;const d=drag;drag=null;
+  if(!d.on)return;
+  d.ghost.remove();d.el.style.opacity='';document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));
+  noClickUntil=Date.now()+120;
+  const z=e&&document.elementFromPoint(e.clientX,e.clientY),room=z&&z.closest('.room'),tray=z&&z.closest('.tray');
+  if(room)move(d.c,+room.dataset.r);else if(tray)move(d.c,-1);
+  S.sel=null;draw();
+};
+document.addEventListener('pointerup',endDrag);
+document.addEventListener('pointercancel',()=>endDrag(null));
+document.addEventListener('dragend',()=>document.querySelectorAll('.over').forEach(x=>x.classList.remove('over')));
+$('#go').addEventListener('click',go);
+const showHint=i=>{S.hint=i;S.seen=Math.max(S.seen,i+1);draw();$('#hp').scrollIntoView({block:'nearest',behavior:'smooth'})};
+$('#hint').addEventListener('click',()=>{if(!S||S.done)return;if(!S.path)S.path=solvePath(S.puz);showHint(S.hint!==null?S.hint:Math.max(0,S.seen-1))});
+$('#hnext').addEventListener('click',()=>{if(S.hint<S.path.length-1)showHint(S.hint+1)});
+$('#hprev').addEventListener('click',()=>{if(S.hint>0){S.hint--;draw()}});
+$('#hclose').addEventListener('click',()=>{S.hint=null;draw();$('#hint').focus()});
+$('#clear').addEventListener('click',()=>{if(!S||S.done)return;S.place.fill(-1);S.sel=null;S.bad=new Set();draw()});
+$('#newp').addEventListener('click',()=>start('practice',+$('#pd').value,'practice-'+Date.now()+'-'+Math.random()));
+$('#daily').addEventListener('click',()=>start('daily',DOW[now.getDay()],`heistle-${Y}-${M+1}-${D}`));
+$('#close').addEventListener('click',()=>$('#modal').classList.remove('open'));
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('open')});
+$('#copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(shareText());$('#cmsg').textContent='Copied. Paste it anywhere.'}
+  catch(err){const r=document.createRange();r.selectNodeContents($('#share'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('#cmsg').textContent='Copy was blocked here. The text is selected, so copy it by hand.'}
+});
+start('daily',DOW[now.getDay()],`heistle-${Y}-${M+1}-${D}`);
+}
+}
+</script>
+</body>
+</html>
