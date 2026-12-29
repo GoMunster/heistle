@@ -74,7 +74,8 @@ The PNGs in `art/` are the owner's source files. The game doesn't load them. It 
   - The heist number counts from #1 on 2026-12-14.
   - Difficulty by weekday is set in `DOW = [2,0,0,1,1,1,2]` (Sun..Sat): Easy on Monday and Tuesday, Medium Wednesday to Friday, Hard on Saturday and Sunday.
 - **Practice heists** use a random seed and a difficulty the player chooses.
-- **There's no saved progress.** Reloading starts the day's heist fresh.
+- **Warm-ups:** three hand-made tutorial puzzles (`WARMUPS`, inside the GEN markers) with 2 to 4 crew on 1 or 2 floors. First-time visitors start there and can skip. The "Warm-ups" button replays them. The audit checks that each has exactly one answer.
+- **There's no saved progress.** Reloading starts the day's heist fresh. The only things saved are the sound setting and whether the warm-ups were seen (`heistle-warmup`).
 
 ## Code map (inside `index.html`)
 

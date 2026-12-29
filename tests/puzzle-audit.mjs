@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 const a = html.indexOf('// GEN-START'), b = html.indexOf('// GEN-END');
 if (a < 0 || b < 0) { console.error('GEN-START / GEN-END markers not found in index.html'); process.exit(1); }
-const G = new Function(html.slice(a, b) + '\nreturn {generateLevel, PERMS, N, CREW};')();
+const G = new Function(html.slice(a, b) + '\nreturn {generateLevel, PERMS, N, CREW, WARMUPS};')();
 
 const DOW = [2, 0, 0, 1, 1, 1, 2];           // Sun..Sat -> 0 Easy, 1 Medium, 2 Hard (must match index.html)
 const DAYS = +(process.argv[2] || 60);       // how many daily heists to check, starting today
@@ -55,6 +55,16 @@ for (let i = 0; i < DAYS; i++) {
   audit(`heistle-${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`, DOW[day.getDay()]);
 }
 for (const d of [0, 1, 2]) for (let i = 0; i < PRACTICE; i++) audit(`audit-${d}-${i}`, d);
+
+// Warm-ups are hand-made: each needs exactly one answer, and it must be the listed one.
+G.WARMUPS.forEach((w, i) => {
+  const rooms = w.rooms.map((_, r) => r), found = [];
+  (function place(k, p) {
+    if (k === w.crew.length) { if (w.rules.every(r => r.f(p))) found.push({ ...p }); return; }
+    for (const r of rooms) if (!Object.values(p).includes(r)) place(k + 1, { ...p, [w.crew[k]]: r });
+  })(0, {});
+  if (found.length !== 1 || w.crew.some(c => found[0][c] !== w.sol[c])) problems.push(`warm-up ${i + 1}: ${found.length} valid answers or wrong listed answer`);
+});
 
 console.log(`Checked ${count} heists in ${((Date.now() - t0) / 1000).toFixed(1)}s.`);
 if (problems.length) {

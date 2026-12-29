@@ -136,10 +136,15 @@ html{touch-action:manipulation}
 .hnav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .ic{min-width:44px;padding:0 12px}
 .btn:disabled{opacity:.4;cursor:not-allowed}
+.coach{display:flex;gap:10px;align-items:center;justify-content:space-between;border:2px solid var(--gold);border-radius:8px;background:var(--deep);padding:10px 12px;margin-bottom:12px;max-width:640px}
+.coach[hidden]{display:none}.coach b{color:var(--gold)}.coach .btn{flex:none;white-space:nowrap}
+@media(max-width:520px){main .coach{order:-1;margin:8px 0 0;font-size:14px}}
+.tray.live:empty::after{content:'Crew in position.'}
 .card.focus{background:rgba(255,201,74,.1);outline:2px solid var(--gold);outline-offset:-2px;border-radius:6px}
 </style>
 <main>
 <section aria-label="Floor plan">
+  <div class="coach" id="coach" hidden><div><b id="cstep"></b> <span id="ctext"></span></div><button class="btn" id="cbtn">Skip</button></div>
   <div class="board" id="board"></div>
   <p class="tip" id="tip">Tap a crew member, then a room.</p>
   <div class="tray" id="tray" aria-label="Unplaced crew"></div>
@@ -190,6 +195,7 @@ details p{margin:6px 0;font-size:15px}
     <div class="mute">Practice heists are made fresh in your browser each time.</div>
     <select id="pd" aria-label="Practice difficulty"><option value="0">Easy</option><option value="1" selected>Medium</option><option value="2">Hard</option></select>
     <button class="btn" id="newp">New practice heist</button>
+    <button class="btn" id="warm">Warm-ups</button>
     <button class="btn" id="daily" hidden>Back to today’s heist</button>
   </div>
 </aside>
@@ -402,6 +408,26 @@ function generateLevel(seed,d){
   }
   return best;
 }
+// Hand-made warm-ups that teach one idea at a time. Fewer crew and fewer floors than a real heist.
+// Rooms are listed row by row (3 per floor); sol maps crew index to room index.
+const rm=n=>ROOMS.find(r=>r.n===n),dem=(o,k,txt,f,b=-1)=>({o,k,txt,f,b});
+const WARMUPS=(()=>{
+  const PX=0,TK=1,HK=2,WH=3,PP=4,VL=5,V=(c,k)=>VOICE[CREW[c].name][k];
+  const has=(rooms,c,t)=>p=>rooms[p[c]].t.includes(t);
+  const make=(target,names,sol,coach,done,rules)=>{const rooms=names.map(rm);return {target,rooms,sol,coach,done,crew:Object.keys(sol).map(Number),rules:rules(rooms)}};
+  return [
+    make('The Lemonade Stand',['Gallery','Vault','Storage Closet'],{[TK]:1,[PP]:0},
+      'Tap a crew member, then tap a room. A ✓ means they like it.','That’s the whole game: give everyone a room they like.',
+      R=>[dem(TK,'notTag',V(TK,'noTight'),p=>!R[p[TK]].t.includes('tight')),dem(PP,'tag',V(PP,'win'),has(R,PP,'window'))]),
+    make('The Corner Toy Shop',['Lobby','Vault','Air Vents'],{[PX]:2,[HK]:0,[PP]:1},
+      '“Next door” means two rooms that share a wall.','You’ve got “next door” figured out.',
+      R=>[dem(PX,'notAdj',V(PX,'notAdj')('Hawk'),p=>!ADJ[p[PX]][p[HK]],HK),dem(HK,'tag',V(HK,'win'),has(R,HK,'window')),dem(PP,'adjCrew',V(PP,'adj')('Hawk'),p=>ADJ[p[PP]][p[HK]],HK)]),
+    make('The Little Library',['Rooftop','Server Room','Elevator Shaft','Loading Dock','Vault','Kitchen'],{[TK]:4,[WH]:3,[PP]:2,[VL]:0},
+      'Two floors now. If you see a ✗, try another room.','You’re ready for a real heist.',
+      R=>[dem(TK,'adjCrew',V(TK,'adj')('Wheels'),p=>ADJ[p[TK]][p[WH]],WH),dem(WH,'tag',V(WH,'exit'),has(R,WH,'exit')),dem(PP,'tag',V(PP,'tight'),has(R,PP,'tight')),
+        dem(VL,'tag',V(VL,'win'),has(R,VL,'window')),dem(VL,'row','Wants to work on the top floor.',p=>RW(p[VL])===0)])
+  ];
+})();
 // GEN-END
 if(typeof document==='undefined'){globalThis.HG={generate,PERMS,N}}else{
 const $=s=>document.querySelector(s);
@@ -429,11 +455,25 @@ function start(mode,d,seed){
     draw();
   },30);
 }
+function startWarm(i){
+  const puz=WARMUPS[i];
+  S={mode:'warm',warm:i,d:0,puz,place:Array(N).fill(-1),sel:null,alarms:0,log:[],bad:new Set(),done:null,path:null,hint:null,seen:0,msg:'',just:null,live:true,moves:0,checked:false,happy:new Set(),trail:[]};
+  $('#num').textContent=`Warm-up ${i+1} of ${WARMUPS.length}`;$('#diff').textContent='Warm-up';$('#target').textContent=puz.target;
+  $('#daily').hidden=false;draw();
+}
+const crewIn=()=>S.puz.crew||CREW.map((_,c)=>c);
+const warmSeen=()=>{try{localStorage.setItem('heistle-warmup','done')}catch(e){}};
+const playDaily=()=>start('daily',DOW[now.getDay()],`heistle-${Y}-${M+1}-${D}`);
+function nextWarm(){
+  $('#modal').classList.remove('open');
+  if(S.warm<WARMUPS.length-1&&S.done)startWarm(S.warm+1);else{warmSeen();playDaily()}
+}
 function draw(){
   const st=S.hint!==null?S.path[S.hint]:null,F=st?st.f:-1;
   const P=S.puz,cells=['<span></span>',...['West wing','Center wing','East wing'].map(w=>`<span class="wl">${w}</span>`)];
-  for(let row=0;row<3;row++){
-    cells.push(`<span class="fl">${['Top floor','Middle floor','Ground floor'][row]}</span>`);
+  const floors=P.rooms.length/3,labels=[['Ground floor'],['Top floor','Ground floor'],['Top floor','Middle floor','Ground floor']][floors-1];
+  for(let row=0;row<floors;row++){
+    cells.push(`<span class="fl">${labels[row]}</span>`);
     for(let col=0;col<3;col++){
       const r=row*3+col,R=P.rooms[r],c=S.place.indexOf(r);
       const hc=F<0?'':st.kind==='place'?(r===st.room?' pin':''):((st.dom[F]>>r&1?' maybe':'')+((st.cut[F]||0)>>r&1?' nope':''));
@@ -443,8 +483,10 @@ function draw(){
   }
   $('#board').innerHTML=cells.join('');
   $('#board').classList.toggle('picking',S.sel!==null);
-  $('#tray').innerHTML=CREW.map((_,c)=>S.place[c]<0?tok(c):'').join('');
-  $('#cards').innerHTML=CREW.map((k,c)=>{const rs=P.rules.filter(x=>x.o===c),r=S.place[c];const where=S.sel===c?'Picked up. Tap a room on the map.':r>=0?`In the ${P.rooms[r].n}`:'Not placed yet. Tap to place.';return `<div class="card${S.bad.has(c)?' bad':''}${c===F?' focus':''}${S.sel===c?' sel':''}" data-c="${c}"><button class="pick" data-c="${c}" aria-label="Pick up ${k.name}" ${S.done?'disabled':''}>${sprite(c,moodOf(c))}</button><div><b>${k.name}</b> <span class="mute">· ${k.role}</span><div class="where">${S.done?'':where}</div><ul>${rs.length?rs.map(x=>{const st=S.live?ruleState(x,S.place):S.checked?(x.f(S.place)?'ok':'bad'):'wait';return `<li class="ck-${st}"><span class="ck" aria-label="${st==='ok'?'met':st==='bad'?'broken':'not decided yet'}">${st==='ok'?'✓':st==='bad'?'✗':'·'}</span>${x.txt}</li>`}).join(''):'<li class="mute ck-ok"><span class="ck">✓</span>No demands. A true professional.</li>'}</ul></div></div>`}).join('');
+  $('#tray').innerHTML=crewIn().map(c=>S.place[c]<0?tok(c):'').join('');$('#tray').classList.toggle('live',S.live);
+  const W=S.warm!==undefined;$('#coach').hidden=!W;$('#hint').hidden=W;
+  if(W){$('#cstep').textContent=`${S.warm+1}/${WARMUPS.length}`;$('#ctext').textContent=S.done?S.puz.done:S.puz.coach;$('#cbtn').textContent=!S.done?'Skip':S.warm<WARMUPS.length-1?'Next':'Play today’s'}
+  $('#cards').innerHTML=crewIn().map(c=>{const k=CREW[c];const rs=P.rules.filter(x=>x.o===c),r=S.place[c];const where=S.sel===c?'Picked up. Tap a room on the map.':r>=0?`In the ${P.rooms[r].n}`:'Not placed yet. Tap to place.';return `<div class="card${S.bad.has(c)?' bad':''}${c===F?' focus':''}${S.sel===c?' sel':''}" data-c="${c}"><button class="pick" data-c="${c}" aria-label="Pick up ${k.name}" ${S.done?'disabled':''}>${sprite(c,moodOf(c))}</button><div><b>${k.name}</b> <span class="mute">· ${k.role}</span><div class="where">${S.done?'':where}</div><ul>${rs.length?rs.map(x=>{const st=S.live?ruleState(x,S.place):S.checked?(x.f(S.place)?'ok':'bad'):'wait';return `<li class="ck-${st}"><span class="ck" aria-label="${st==='ok'?'met':st==='bad'?'broken':'not decided yet'}">${st==='ok'?'✓':st==='bad'?'✗':'·'}</span>${x.txt}</li>`}).join(''):'<li class="mute ck-ok"><span class="ck">✓</span>No demands. A true professional.</li>'}</ul></div></div>`}).join('');
   document.querySelectorAll('.al').forEach((el,i)=>{const src=i<S.alarms?ALARM_RING:ALARM_BASE;if(el.getAttribute('src')!==src)el.setAttribute('src',src)});
   $('.alarms').setAttribute('aria-label',`Alarms tripped: ${S.alarms} of 3`);
   $('#go').disabled=!!S.done||S.place.some(r=>r<0);$('#go').hidden=S.live;
@@ -452,11 +494,11 @@ function draw(){
   $('#dsub').textContent=S.live?'Everyone has demands. Make them all happy.':'Everyone has demands. Meet them all, or the alarm goes off.';
   $('#log').innerHTML=S.log.join('<br>');
   const placed=S.place.filter(r=>r>=0).length;
-  $('#tip').hidden=placed>0||!!S.done;
+  $('#tip').hidden=W||placed>0||!!S.done;
   const st2=$('#status');
   if(S.done)st2.textContent=S.msg;
   else if(S.sel!==null){st2.innerHTML=`Placing <b>${CREW[S.sel].name}</b>. Tap a room${S.place[S.sel]>=0?' (or the tray to take them off)':''}. <button class="x" id="cancel">Cancel</button>`}
-  else if(S.live){const sad=[...S.bad].map(c=>CREW[c].name);st2.textContent=`${placed} of ${N} crew placed.`+(sad.length?` ${sad.length>2?sad.slice(0,-1).join(', ')+' and '+sad[sad.length-1]:sad.join(' and ')} ${sad.length>1?'aren’t':'isn’t'} happy.`:placed?' Everyone’s happy so far.':'')}
+  else if(S.live){const sad=[...S.bad].map(c=>CREW[c].name);st2.textContent=`${placed} of ${crewIn().length} crew placed.`+(sad.length?` ${sad.length>2?sad.slice(0,-1).join(', ')+' and '+sad[sad.length-1]:sad.join(' and ')} ${sad.length>1?'aren’t':'isn’t'} happy.`:placed?' Everyone’s happy so far.':'')}
   else st2.textContent=S.msg||(placed<N?`${placed} of ${N} crew placed.`:'Everyone’s in position. Press Go!');
   if(S.just!==null)setTimeout(()=>{S.just=null},300);
   $('#hint').disabled=!!S.done;
@@ -503,7 +545,7 @@ function react(){
   CREW.forEach((_,c)=>{const mine=S.puz.rules.map((x,i)=>x.o===c?st[i]:null).filter(Boolean);if(S.place[c]>=0&&mine.length&&mine.every(v=>v==='ok'))happy.add(c)});
   const newlySad=[...bad].some(c=>!S.bad.has(c)),newlyHappy=[...happy].some(c=>!S.happy.has(c));
   S.bad=bad;S.happy=happy;
-  if(S.place.every(q=>q>=0)&&st.every(v=>v==='ok')){S.done='win';S.sel=null;S.msg=`Clean getaway in ${S.moves} moves!`;buzz([20,40,20,40,80]);setTimeout(()=>sfx('win'),120);setTimeout(showEnd,700);return}
+  if(crewIn().every(c=>S.place[c]>=0)&&st.every(v=>v==='ok')){S.done='win';S.sel=null;S.msg=`Clean getaway in ${S.moves} moves!`;buzz([20,40,20,40,80]);setTimeout(()=>sfx('win'),120);setTimeout(showEnd,700);return}
   if(newlySad)setTimeout(()=>sfx('sad'),90);else if(newlyHappy)setTimeout(()=>sfx('happy'),90);
 }
 // Sound: tiny square-wave blips made in the browser, no audio files.
@@ -554,6 +596,13 @@ function shareText(){
   return [head,S.puz.target,...(S.live?trailRows(S.trail):S.log),tail+(S.seen?` · 💡 ${S.seen} ${S.seen===1?'hint':'hints'}`:''),SITE].join('\n');
 }
 function showEnd(){
+  const W=S.warm!==undefined;
+  $('#share').hidden=W;$('#copy').textContent=W?(S.warm<WARMUPS.length-1?'Next warm-up':'Play today’s heist'):'Copy result';
+  if(W){
+    $('#mbox').classList.remove('lost');$('#mt').textContent='Nice work!';$('#mm').textContent=S.puz.done;
+    $('#mcrew').innerHTML=crewIn().map(c=>`<span style="width:54px;height:54px;display:inline-block">${sprite(c,'c').replace('class="px','style="width:54px;height:54px" class="px')}</span>`).join('');
+    $('#cmsg').textContent='';$('#modal').classList.add('open');$('#copy').focus();return;
+  }
   const win=S.done==='win';
   $('#mbox').classList.toggle('lost',!win);
   $('#mt').textContent=win?'Clean getaway!':'Busted!';
@@ -615,15 +664,20 @@ $('#clear').addEventListener('click',()=>{if(!S||S.done)return;S.place.fill(-1);
 $('#snd').addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem('heistle-sound',soundOn?'on':'off')}catch(e){}drawSnd();if(soundOn)sfx('pick')});
 drawSnd();
 $('#newp').addEventListener('click',()=>start('practice',+$('#pd').value,'practice-'+Date.now()+'-'+Math.random()));
-$('#daily').addEventListener('click',()=>start('daily',DOW[now.getDay()],`heistle-${Y}-${M+1}-${D}`));
+$('#daily').addEventListener('click',()=>{if(S&&S.warm!==undefined)warmSeen();playDaily()});
+$('#warm').addEventListener('click',()=>{startWarm(0);scrollTo({top:0,behavior:'smooth'})});
+$('#cbtn').addEventListener('click',nextWarm);
 $('#close').addEventListener('click',()=>$('#modal').classList.remove('open'));
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').classList.remove('open')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('open')});
 $('#copy').addEventListener('click',async()=>{
+  if(S.warm!==undefined){nextWarm();return}
   try{await navigator.clipboard.writeText(shareText());$('#cmsg').textContent='Copied. Paste it anywhere.'}
   catch(err){const r=document.createRange();r.selectNodeContents($('#share'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('#cmsg').textContent='Copy was blocked here. The text is selected, so copy it by hand.'}
 });
-start('daily',DOW[now.getDay()],`heistle-${Y}-${M+1}-${D}`);
+// First visit starts with the warm-ups. If storage is blocked, go straight to today's heist.
+let firstVisit=false;try{firstVisit=!localStorage.getItem('heistle-warmup')}catch(e){}
+if(firstVisit)startWarm(0);else playDaily();
 }
 }
 </script>
