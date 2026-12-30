@@ -68,6 +68,7 @@ The PNGs in `art/` are the owner's source files. The game doesn't load them. It 
   - Both add the hint count and end with the game's link (`SITE`).
   - Never put rooms or crew positions on the card. It would spoil the daily heist.
 - **Sound:** short square-wave blips made with the Web Audio API, with no audio files. The sounds are pick up, place, happy, sad, alarm and win (`SFX`, `sfx()`). A speaker button in the header mutes them, and the choice is saved in localStorage as `heistle-sound`.
+- **Bar under the map (`#status`):** while a crew member is picked up or dragged, it lists their demands (`wants()`). After a move, one crew member reacts in character (`LINES`, `reaction()`). Reaction lines are about mood only, so they never reveal a demand or answer. In Hard, only neutral lines show until Go.
 - **Demand wording:** each crew member has their own voice in `VOICE`, for example Hawk's "Needs a window to keep watch." The text never changes what a demand means. Every line has to name its condition plainly (window, exit, tight space, corner, next to someone, and so on). Changing the wording doesn't change any puzzle.
 - **Daily heist:**
   - The seed is `heistle-${year}-${month}-${day}` from the player's local date.
